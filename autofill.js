@@ -1,11 +1,22 @@
+// VIỆT NGỮ AUTO-FILL V1.1 — NOITU.FUN / VUA TIẾNG VIỆT
+// Xin quyền một lần khi chạy. AUTO ưu tiên Trợ năng, OCR đọc bổ sung.
+
 "auto";
 auto.waitFor();
 
+// ---------------- 1. KHO 8.152 TỪ GHÉP & TỪ LÁY 2 TIẾNG CHUẨN (4 GÓI < 25KB) ----------------
 var CURATED_VTV = [
+  "lượng mưa|lượng nước mưa đo được tại một nơi trong một khoảng thời gian",
+  "chặng đường|một đoạn đường hành trình đã đi hoặc phải vượt qua",
+  "chặn đường|đứng hoặc đặt vật ngang lối ngăn không cho đi qua",
+  "nuôi lớn|chăm sóc cho ăn uống sinh vật phát triển lớn lên trưởng thành",
+  "thức ăn|đồ ăn thực phẩm cung cấp dinh dưỡng",
+  "thức uống|đồ uống nước giải khát",
+  "thức giấc|tỉnh dậy sau khi ngủ",
+  "thức tỉnh|tỉnh ngộ nhận ra điều đúng đắn",
   "nam cực|vùng đất lạnh giá băng tuyết điểm cực nam trái đất",
   "bắc cực|vùng băng tuyết lạnh giá điểm cực bắc trái đất",
   "nam cao|nhà văn hiện thực tác giả chí phèo lão hạc",
-  "lừa gạt|dùng lời nói hành vi đánh lừa người khác",
   "lẽo đẽo|đi theo sát phía sau không rời",
   "lùng bắt|truy tìm ráo riết để bắt giữ",
   "sao lưu|tạo bản sao dữ liệu dự phòng máy tính",
@@ -273,6 +284,8 @@ var UI_IGNORE_MAP = {
   "chọn từ đúng chính tả": 1, "chọn từ sai chính tả": 1, "chọn từ": 1, "đúng": 1, "sai": 1,
   "nhập từ đầy đủ...": 1, "nhập từ đầy đủ": 1, "gõ từ ghép được...": 1, "gõ từ ghép được": 1,
   "điểm": 1, "câu hỏi": 1, "trả lời": 1, "đáp án": 1, "thời gian": 1, "bỏ qua": 1,
+  "quay lại": 1, "cộng điểm": 1, "copy link": 1, "sẵn sàng": 1, "phòng chờ": 1,
+  "xác nhận": 1, "hủy bỏ": 1, "gửi": 1, "gửi đáp án": 1, "gửi tin nhắn": 1,
   "tiếp tục": 1, "tiếng việt": 1, "noitu.fun": 1, "nối từ online": 1, "chơi ngay": 1
 };
 
@@ -306,29 +319,10 @@ function sapXepKyTu(str) {
     .join("");
 }
 
-function khungAmChinhTa(word2Syl) {
-  var s = boDau(String(word2Syl || "").toLowerCase().trim());
-  var parts = s.split(/\s+/);
-  var norm = [];
-  for (var i = 0; i < parts.length; i++) {
-    var p = parts[i];
-    p = p.replace(/^(ngh|ng)/, "ng")
-         .replace(/^(gh|g)/, "g")
-         .replace(/^(ch|tr)/, "c")
-         .replace(/^(gi|r|v|d|l)/, "d")
-         .replace(/^(qu|k|c)/, "k")
-         .replace(/^(x|s)/, "s")
-         .replace(/y/g, "i")
-         .replace(/(ng|nh)$/g, "n")
-         .replace(/(ch|c|p)$/g, "t");
-    norm.push(p);
-  }
-  return norm.join(" ");
-}
-
+// ---------------- 2. KHỞI TẠO CHỈ MỤC 8.152 TỪ OFFLINE + 74K TỪ ONLINE ----------------
 var DICT = [];
 var WORD_MAP = {};
-var CORE_WORD_MAP = {};
+var CORE_WORD_MAP = {}; // Đánh dấu các từ thuộc bộ 8.152 từ thông dụng để ưu tiên trong Nối từ
 var SINGLE_SYL_MAP = {};
 var SYL_FREQ_MAP = {};
 var FIRST_SYL_MAP = {};
@@ -411,11 +405,13 @@ function addWordToIndex(w, meaningStr, isCore) {
   LEN_BUCKET[totalKey].push(entry);
 }
 
+// Nạp 166 từ có định nghĩa chi tiết trước tiên
 for (var i = 0; i < CURATED_VTV.length; i++) {
   var row = CURATED_VTV[i].split("|");
   addWordToIndex(row[0], row[1] || "", true);
 }
 
+// Nạp 8.152 từ ghép & từ láy thông dụng (4 gói)
 var ALL_PACKS = [DICT_PACK_1, DICT_PACK_2];
 for (var pIdx = 0; pIdx < ALL_PACKS.length; pIdx++) {
   var wList = ALL_PACKS[pIdx].split("|");
@@ -424,6 +420,7 @@ for (var pIdx = 0; pIdx < ALL_PACKS.length; pIdx++) {
   }
 }
 
+// Tải ngầm Viet74K. Từ lõi (isCore) vẫn được ưu tiên khi nối từ.
 var dictBusy = false;
 function capNhatSoTu() {
   if (typeof floatWin === "undefined" || !floatWin || !floatWin.txtCount) return;
@@ -470,17 +467,19 @@ threads.start(function() {
   }
 });
 
+// ---------------- 3. GIAO DIỆN BẢNG NỔI V1.1 (GỌN NHẸ, ĐẶT SÁT MÉP TRÊN) ----------------
 var floatWin = floaty.window(
   <frame bg="#eb0f172a" cornerRadius="14" padding="8">
     <vertical>
       <horizontal gravity="center_vertical">
-        <text id="dragHandle" text="autofill noitu.fun" textColor="#34d399" textSize="11sp" textStyle="bold" />
+        <text id="dragHandle" text="⚡ Vua Tiếng Việt V1.1" textColor="#34d399" textSize="11sp" textStyle="bold" />
         <text id="btnModeToggle" text=" [Tự điền: BẬT] " textColor="#38bdf8" textSize="10sp" textStyle="bold" marginLeft="4" />
         <text id="btnAutoSendToggle" text=" [Tự gửi: TẮT] " textColor="#fbbf24" textSize="10sp" textStyle="bold" marginLeft="4" />
         <text id="btnCloseWin" text=" ✕ " textColor="#f87171" textSize="12sp" textStyle="bold" marginLeft="6" />
       </horizontal>
       <horizontal marginTop="1">
         <text id="btnOcrToggle" text="OCR: AUTO" textColor="#c4b5fd" textSize="10sp" textStyle="bold" />
+        <text id="btnCapture" text="Xin quyền…" textColor="#a5f3fc" textSize="10sp" textStyle="bold" marginLeft="8" />
         <text id="txtCount" text="…" textColor="#94a3b8" textSize="10sp" marginLeft="8" />
       </horizontal>
 
@@ -492,9 +491,6 @@ var floatWin = floaty.window(
         <text id="btnCand1" text="" bg="#1e293b" textColor="#e2e8f0" textSize="11sp" textStyle="bold" padding="7 4" marginRight="4" />
         <text id="btnCand2" text="" bg="#1e293b" textColor="#e2e8f0" textSize="11sp" textStyle="bold" padding="7 4" />
       </horizontal>
-      <horizontal w="*" gravity="right" marginTop="2">
-        <text id="txtVersion" text="1.0.0" textColor="#64748b" textSize="9sp" />
-      </horizontal>
     </vertical>
   </frame>
 );
@@ -503,24 +499,30 @@ floatWin.setPosition(20, 45);
 
 var autoFillEnabled = true;
 var autoSendEnabled = false;
-var ocrMode = "auto";
+var ocrMode = "auto"; // auto | on | off
 var screenCaptureOn = false;
 var screenCaptureTried = false;
+var captureRequestBusy = false;
+var captureState = "";
+var captureError = "";
+var nextOcrAt = 0;
 var lastOcrAt = 0;
 var ocrBusy = false;
 var ocrPending = null;
 var lastError = "";
-var lastFilledSignature = "";
 var currentCandidates = [];
-var currentMode = "";
-var currentPromptKey = "";
-var currentOptionCoords = {};
 var isWorkerBusy = false;
-var usedChainWords = {};
-var triedForPrompt = {};
-var noiTuState = { prompt: "", filled: "", at: 0 };
-var pauseUntil = 0;
-var lastEditCenter = { x: 0, y: 0, top: 0, bottom: 0, h: 0 };
+// Mỗi đề chỉ tự thao tác một lần; nút gợi ý vẫn cho phép chọn lại bằng tay.
+var roundState = { key: "", seenAt: 0, observations: 0, observationId: "", attempted: false };
+var screenEpoch = 0;
+var pauseReason = "";
+var latestResult = null;
+var ocrLatest = null;
+var OCR_MAX_AGE_MS = 1600;
+var lastAttemptAt = 0;
+var lastAttemptKey = "";
+var lastRender = "";
+var SCAN_MS = 120;
 
 floatWin.txtCount.setText(DICT.length + " từ");
 
@@ -561,140 +563,272 @@ floatWin.btnOcrToggle.click(function() {
   if (ocrMode === "auto") ocrMode = "on";
   else if (ocrMode === "on") ocrMode = "off";
   else ocrMode = "auto";
+  huyAnhCu();
+  if (ocrMode === "off") hienQuyen("Đã dừng đọc ảnh");
+  else xinQuyenNen(true);
   ui.run(function() {
     floatWin.btnOcrToggle.setText(ocrMode === "auto" ? "OCR: AUTO" : (ocrMode === "on" ? "OCR: BẬT" : "OCR: TẮT"));
   });
 });
 
-function timOEditTextGame() {
-  var edits = className("android.widget.EditText").visibleToUser(true).find();
-  if (edits && edits.length > 0) {
-
-    var validEdits = [];
-    for (var i = 0; i < edits.length; i++) {
-      var b = edits[i].bounds();
-      if (b.top > 180 && b.width() > 100) validEdits.push(edits[i]);
-    }
-    for (var j = 0; j < validEdits.length; j++) {
-      if (validEdits[j].focused()) return validEdits[j];
-    }
-    if (validEdits.length > 0) return validEdits[validEdits.length - 1];
-    return edits[edits.length - 1];
+floatWin.btnCapture.click(function() {
+  if (captureRequestBusy) return;
+  if (ocrMode === "off") {
+    ocrMode = "auto";
+    floatWin.btnOcrToggle.setText("OCR: AUTO");
   }
-  var ph = textContains("Nhập từ đầy đủ").visibleToUser(true).findOne(60) ||
-           textContains("Gõ từ ghép được").visibleToUser(true).findOne(60) ||
-           descContains("Nhập từ đầy đủ").visibleToUser(true).findOne(60) ||
-           descContains("Gõ từ ghép được").visibleToUser(true).findOne(60);
-  return ph;
+  huyAnhCu();
+  xinQuyenNen(true);
+});
+
+function huyAnhCu() {
+  screenEpoch++;
+  ocrPending = null;
+  ocrLatest = null;
+  nextOcrAt = 0;
+  lastOcrAt = 0;
+  if (latestResult && latestResult.source === "ocr") xoaGoiY("Đang cập nhật OCR", false);
 }
 
-function ghiNhoNoiTu(cleanWord) {
-  var pk = currentPromptKey || "";
-  if (!triedForPrompt[pk]) triedForPrompt[pk] = {};
-  triedForPrompt[pk][cleanWord] = 1;
-  usedChainWords[cleanWord] = 1;
-  noiTuState = { prompt: pk, filled: cleanWord, at: Date.now() };
+// ---------------- 4. TÌM ĐÚNG Ô NHẬP LIỆU CỦA GAME & THỰC THI ĐIỀN / CHẠM ----------------
+function chuanHoaUi(text) {
+  return boDau(String(text || "").toLowerCase()).replace(/[^a-z0-9/]+/g, " ").trim();
 }
 
-function coTheSetText(node, text) {
+function lyDoChanManHinh(items, editBoxInfo) {
+  var lines = items.map(function(it) { return chuanHoaUi(it.text); });
+  var all = lines.join(" ");
+  if (/(?:ban |co )?(?:chac chan|chac|muon|xac nhan|yeu cau|dong y)(?: [a-z0-9]+){0,6} (?:roi|thoat)(?: khoi)? (?:phong|tran)|ban co (?:chac|muon).*roi khoi/.test(all)) {
+    return "Đang có hộp thoại rời phòng";
+  }
+  if (/da san sang.*vui long doi|nguoi da san sang|cho chu phong|dang cho bat dau/.test(all)) {
+    return "Đang ở phòng chờ";
+  }
+  if (/dang cho nhung nguoi khac|nguoi da xong|ban da tra loi dung/.test(all)) {
+    return "Đã trả lời, chờ câu tiếp theo";
+  }
+  if ((lines.indexOf("dap an") !== -1 && (!editBoxInfo || /ban \d+ diem|len hang \d+/.test(all))) ||
+      (!editBoxInfo && (lines.indexOf("chinh xac") !== -1 || /bang xep hang|ket thuc tran|ket qua tran/.test(all)))) {
+    return "Đang hiển thị đáp án / kết quả";
+  }
+  return "";
+}
+
+function laNodeTrongWeb(node) {
   try {
-    if (node && node.setText) return !!node.setText(text);
+    for (var cur = node, i = 0; cur && i < 32; i++, cur = cur.parent()) {
+      if (String(cur.className() || "").toLowerCase().indexOf("webview") !== -1) return true;
+    }
   } catch (e) {}
   return false;
 }
 
-function danVaoO(node, text, snap) {
-  setClip(text);
-  if (coTheSetText(node, text)) return true;
-  var x = snap.x, y = snap.y;
+function docHint(node) {
+  try { if (node.hint) return String(node.hint() || ""); } catch (e) {}
+  try { if (node.hintText) return String(node.hintText() || ""); } catch (e2) {}
+  return "";
+}
+
+function dangNhap(node) {
+  try { return !!node.focused(); } catch (e) { return false; }
+}
+
+function laBanPhim(node) {
+  try { return /inputmethod|keyboard|gboard|unikey|laban.*key|swiftkey/i.test(String(node.packageName() || "")); }
+  catch (e) { return false; }
+}
+
+function laOEditTextGame(node) {
   try {
-    if (node && node.bounds) {
-      var b = node.bounds();
-      if (b && b.centerX() > 0) { x = b.centerX(); y = b.centerY(); }
+    if (!node || laBanPhim(node)) return false;
+    if (String(node.className()).indexOf("EditText") === -1 && !(node.editable && node.editable())) return false;
+    if (node.enabled && !node.enabled()) return false;
+    if (node.password && node.password()) return false;
+    var b = node.bounds();
+    var sh = device.height || 2400;
+    if (b.top < Math.max(140, sh * 0.10) || b.bottom > sh || b.width() < 100 || b.height() <= 0) return false;
+    var hint = chuanHoaUi(docHint(node) + " " + String(node.desc() || ""));
+    var val = chuanHoaUi(node.text());
+    var id = node.id ? String(node.id() || "") : "";
+    if (/url_bar|omnibox|address|search|password|chat|message/i.test(id)) return false;
+    if (/tin nhan|chat|tim kiem|dia chi|binh luan|mat khau|email/.test(hint)) return false;
+    if (/^(https?|www) /.test(val)) return false;
+    return true;
+  } catch (e) { return false; }
+}
+
+function laNhanOGame(text) {
+  return /nhap (tu|dap an|cau tra loi)|go (tu|dap an)|dien (tu|dap an)|^tra loi$/.test(chuanHoaUi(text));
+}
+
+function nhanCheDo(text) {
+  var t = chuanHoaUi(text).replace(/^(cau\s*)?\d+\s*\/\s*\d+\s*/, "");
+  if (/^(canh sat chinh ta|chinh ta)$|^chon tu (dung|sai)/.test(t)) return "CHINH_TA";
+  if (/^ghep chu$|^go tu ghep duoc/.test(t)) return "GHEP_CHU";
+  if (/^va tu$|^nhap tu\s*day du/.test(t)) return "VA_TU";
+  if (/^noi tu$/.test(t)) return "NOI_TU";
+  return "";
+}
+
+function trungTiengCuoi(items, top, seed) {
+  if (!/^[a-z]{1,8}$/.test(boDau(seed))) return false;
+  return items.some(function(it) {
+    var w = it.text.trim().toLowerCase().replace(/\s+/g, " ");
+    return it.cy > 140 && it.cy < top - 10 && !laNhanDieuHuong(w) &&
+      /^[a-z]+ [a-z]+$/.test(boDau(w)) && khopTieng(w.split(" ")[1], seed);
+  });
+}
+
+// Giữ nguyên dấu từ ô nhập khi ảnh OCR bị mất dấu.
+function khopTieng(word, seed) {
+  return word === seed || (word === boDau(word) && word === boDau(seed));
+}
+
+function laNhanDieuHuong(w) {
+  return UI_IGNORE_MAP[w] || /^(quay lai|roi phong|cong diem|dap an|copy link|san sang|tiep tuc|xac nhan|gui tin nhan|phong cho|tro lai)$/.test(chuanHoaUi(w));
+}
+
+function chonOEditTextGame(edits, items, gamePage) {
+  var hasBadge = items.some(function(it) { return !!nhanCheDo(it.text); });
+  var best = null, bestScore = -1;
+  for (var i = 0; i < edits.length; i++) {
+    var n = edits[i];
+    if (!laOEditTextGame(n)) continue;
+    var b = n.bounds(), focused = dangNhap(n);
+    var hint = docHint(n) || String(n.desc() || "");
+    var val = String(n.text() || "").trim();
+    // Không dùng ô chat hay thanh địa chỉ chỉ vì chúng đang có focus.
+    if (/tin nhan|chat|tim kiem|dia chi/.test(chuanHoaUi(hint + " " + val))) continue;
+    var labelled = laNhanOGame(hint) || laNhanOGame(val);
+    var khopAm = focused && trungTiengCuoi(items, b.top, val.toLowerCase());
+    var khopNhan = items.some(function(it) {
+      return laNhanOGame(it.text) && Math.abs(it.cy - b.centerY()) <= b.height() * 0.65;
+    });
+    var inWeb = laNodeTrongWeb(n);
+    if (!labelled && !khopAm && !khopNhan && !(hasBadge && !hint && (inWeb || focused))) continue;
+    if (!inWeb && !gamePage && !hasBadge && !(focused && nhanCheDo(hint || val)) && !khopNhan) continue;
+    var score = (labelled || khopNhan ? 100 : 0) + (khopAm ? 80 : 0) + (focused ? 5 : 0);
+    if (score > bestScore) {
+      best = { node: n, top: b.top, bottom: b.bottom, cy: b.centerY(),
+        val: laNhanOGame(val) ? "" : val, hint: hint.toLowerCase() || (laNhanOGame(val) ? val.toLowerCase() : "") };
+      bestScore = score;
     }
-  } catch (e1) {}
-  if (x > 0 && y > 0) {
-    click(x, y);
-    sleep(120);
   }
-  var focused = null;
-  try { focused = className("android.widget.EditText").focused(true).findOne(280); } catch (e2) {}
-  if (coTheSetText(focused, text)) return true;
-  var target = focused || node;
+  return best;
+}
+
+function coTheSetText(node, text) {
+  try { return laOEditTextGame(node) && !!node.setText(text); } catch (e) { return false; }
+}
+
+function danVaoO(node, text) {
+  if (!laOEditTextGame(node)) return false;
+  if (coTheSetText(node, text)) return true;
+  // Chỉ dán vào chính node còn focus. Không bấm tọa độ, không gọi shell/root.
   try {
-    if (target && target.performAction) {
-      var PASTE = 16908322;
-      try { PASTE = android.view.accessibility.AccessibilityNodeInfo.ACTION_PASTE; } catch (e3) {}
-      if (target.performAction(PASTE)) return true;
+    if (dangNhap(node) && node.performAction) {
+      // Nếu đã có tiếng đầu thì chỉ dán phần còn lại, tránh "thức thức ăn".
+      var prefix = String(node.text() || "").toLowerCase();
+      if (prefix && !laNhanOGame(prefix) && text.indexOf(prefix) !== 0) return false;
+      setClip(prefix && !laNhanOGame(prefix) ? text.slice(prefix.length) : text);
+      return !!node.performAction(32768); // AccessibilityNodeInfo.ACTION_PASTE
     }
-  } catch (e4) {}
+  } catch (e) {}
+  return false;
+}
+
+function bamLuaChon(node, expectedText) {
+  if (!node || !laNodeTrongWeb(node)) return false;
+  try {
+    if (String(node.text() || node.desc() || "").trim().toLowerCase() !== expectedText.toLowerCase()) return false;
+    var b = node.bounds();
+    for (var cur = node, i = 0; cur && i < 3; i++, cur = cur.parent()) {
+      var cb = cur.bounds();
+      // Không leo lên container lớn có thể chứa nút điều hướng/rời phòng.
+      if (cb.width() > Math.max(b.width() * 2, b.width() + 80) || cb.height() > Math.max(b.height() * 2, b.height() + 40)) break;
+      var label = String(cur.text() || cur.desc() || "").trim().toLowerCase();
+      if (label && label !== expectedText.toLowerCase()) break;
+      if (cur.clickable()) return !!cur.click();
+    }
+  } catch (e) {}
+  return false;
+}
+
+function guiDapAnAnToan(editNode, questionKey, answer) {
+  // Chỉ bấm nút gửi có nhãn rõ ràng, trong cùng WebView và gần ô nhập.
+  var acc = docAccessibility();
+  if (!autoSendEnabled || lyDoChanManHinh(acc.items, acc.editBoxInfo) || !acc.editBoxInfo) return false;
+  var fresh = phanTichManHinhV5(acc.items, acc.singleTiles, acc.editBoxInfo);
+  if (!fresh || fresh.questionKey !== questionKey || String(acc.editBoxInfo.node.text() || "").trim() !== answer) return false;
+  var b = editNode.bounds();
+  for (var i = 0; i < acc.items.length; i++) {
+    var it = acc.items[i];
+    if (!/^(gui|gui dap an|tra loi|kiem tra|xac nhan dap an)$/.test(chuanHoaUi(it.text))) continue;
+    if (Math.abs(it.cy - b.centerY()) > Math.max(b.height() * 2.5, 160)) continue;
+    if (bamLuaChon(it.node, it.text)) return true;
+  }
   return false;
 }
 
 function thucThiDienHoacChamV5(wordStr, sigKey) {
-  if (!wordStr || wordStr === "—" || isWorkerBusy) return;
-  if (sigKey && sigKey === lastFilledSignature) return;
-  isWorkerBusy = true;
-  if (sigKey) lastFilledSignature = sigKey;
-
+  if (!wordStr || wordStr === "—" || isWorkerBusy || !latestResult) return;
+  var expected = latestResult;
+  var automatic = !!sigKey;
+  if (automatic && (!autoFillEnabled || roundState.attempted)) return;
+  if (Date.now() - expected.observedAt > OCR_MAX_AGE_MS) return;
+  if (lastAttemptKey === expected.questionKey && Date.now() - lastAttemptAt < (automatic ? 650 : 240)) return;
   var cleanWord = String(wordStr).trim();
-  var modeNow = currentMode;
-  var pt = currentOptionCoords[cleanWord];
-  var snap = {
-    x: lastEditCenter.x,
-    y: lastEditCenter.y,
-    bottom: lastEditCenter.bottom,
-    h: lastEditCenter.h
-  };
-  if (modeNow === "NOI_TU") ghiNhoNoiTu(cleanWord);
+  if (expected.cands.indexOf(cleanWord) === -1) return;
+  if (expected.copyOnly) {
+    if (!automatic) {
+      setClip(cleanWord);
+      floatWin.txtStatus.setText("Đã sao chép " + cleanWord.toUpperCase());
+    }
+    return;
+  }
+  if (expected.source === "ocr" && (ocrBusy || ocrMode === "off")) return;
+  var epoch = screenEpoch;
+  lastAttemptAt = Date.now();
+  lastAttemptKey = expected.questionKey;
+  isWorkerBusy = true;
 
   threads.start(function() {
     try {
-      setClip(cleanWord);
-
-      if (modeNow === "CHINH_TA") {
-        var clicked = false;
-        if (pt && pt.node) {
-          try {
-            var cur = pt.node;
-            for (var up = 0; up < 4 && cur; up++) {
-              if (cur.clickable()) { clicked = cur.click(); if (clicked) break; }
-              cur = cur.parent();
-            }
-          } catch (e1) {}
-        }
-        if (!clicked && pt && pt.cx > 0 && pt.cy > 0) click(pt.cx, pt.cy);
-        ui.run(function() {
-          floatWin.txtStatus.setText("✅ Đã chạm chọn: " + cleanWord.toUpperCase());
-        });
-        return;
+      if (automatic && !autoFillEnabled) return;
+      var acc = docAccessibility();
+      if (epoch !== screenEpoch || lyDoChanManHinh(acc.items, acc.editBoxInfo)) return;
+      var fresh = phanTichManHinhV5(acc.items, acc.singleTiles, acc.editBoxInfo);
+      if (expected.source === "ocr") {
+        // OCR phải đọc lại trước khi thao tác, không dùng ảnh của câu trước.
+        if (ocrMode === "off") return;
+        var before = khoaKhungHinh(acc);
+        var o = docOCR(acc);
+        if (!o || ocrMode === "off" || (o.capturedAt && Date.now() - o.capturedAt > OCR_MAX_AGE_MS)) return;
+        acc = docAccessibility();
+        if (before !== khoaKhungHinh(acc) || lyDoChanManHinh(acc.items, acc.editBoxInfo)) return;
+        var afterOcr = phanTichManHinhV5(acc.items, acc.singleTiles, acc.editBoxInfo);
+        fresh = docDeTuAnh(o, acc);
+        if (!fresh || !fresh.input) return;
+        acc.editBoxInfo = fresh.input;
+        if (afterOcr && afterOcr.cands.length && fresh && afterOcr.questionKey !== fresh.questionKey) return;
       }
-
-      var editNode = null;
-      try { editNode = timOEditTextGame(); } catch (eFind) {}
-      var ok = danVaoO(editNode, cleanWord, snap);
-
-      if (autoSendEnabled) {
-        sleep(90);
-        var sw = device.width || 1080;
-        var sy = snap.y;
-        try {
-          if (editNode && editNode.bounds) {
-            var eb = editNode.bounds();
-            sy = eb.centerY();
-            snap.bottom = eb.bottom;
-            snap.h = eb.height();
-          }
-        } catch (eB) {}
-        if (modeNow === "VA_TU" && snap.bottom > 0) {
-          click(Math.round(sw / 2), snap.bottom + Math.round((snap.h || 80) * 0.95));
-        } else if (sy > 0) {
-          click(Math.round(sw * 0.85), sy);
-        }
+      if (!fresh || fresh.questionKey !== expected.questionKey || fresh.cands.indexOf(cleanWord) === -1) return;
+      if (automatic && (!fresh.shouldAutoFill || fresh.cands[0] !== cleanWord || !coTheTuDien(fresh, acc.editBoxInfo))) return;
+      if (epoch !== screenEpoch || (automatic && !autoFillEnabled)) return;
+      roundState.attempted = true;
+      var ok = false, sent = false;
+      if (fresh.mode === "CHINH_TA") {
+        var option = fresh.options[cleanWord];
+        ok = !!option && bamLuaChon(option.node, cleanWord);
+      } else if (acc.editBoxInfo && laOEditTextGame(acc.editBoxInfo.node)) {
+        ok = danVaoO(acc.editBoxInfo.node, cleanWord);
+        if (ok && autoSendEnabled) sent = guiDapAnAnToan(acc.editBoxInfo.node, fresh.questionKey, cleanWord);
       }
-
       ui.run(function() {
-        floatWin.txtStatus.setText(ok ? ("✅ Đã điền: " + cleanWord.toUpperCase()) : ("⚠️ Không điền được: " + cleanWord));
+        var status = ok ? "✅ Đã " + (fresh.mode === "CHINH_TA" ? "chọn: " : "điền: ") + cleanWord.toUpperCase()
+          : "⚠️ Chưa thao tác được; chạm gợi ý để thử lại";
+        if (ok && autoSendEnabled && fresh.mode !== "CHINH_TA" && !sent) status += " — bạn bấm gửi";
+        floatWin.txtStatus.setText(status);
       });
     } catch (err) {
       lastError = String(err);
@@ -708,6 +842,7 @@ floatWin.btnCand0.click(function() { if (currentCandidates[0]) thucThiDienHoacCh
 floatWin.btnCand1.click(function() { if (currentCandidates[1]) thucThiDienHoacChamV5(currentCandidates[1], ""); });
 floatWin.btnCand2.click(function() { if (currentCandidates[2]) thucThiDienHoacChamV5(currentCandidates[2], ""); });
 
+// ---------------- 5. CHẤM ĐIỂM GỢI Ý VÁ TỪ & CHẤM ĐIỂM CẢNH SÁT CHÍNH TẢ ----------------
 function chamDiemGoiYVaTu(entry, hintSentence) {
   if (!hintSentence) return 0;
   var lowerH = hintSentence.toLowerCase();
@@ -760,6 +895,7 @@ function chamDiemChinhTaV5(rawWord) {
     if (SINGLE_SYL_MAP[syl]) score += 25;
     else score -= 60;
 
+    // Luật âm tiết đóng p, t, c, ch BẮT BUỘC phải mang dấu sắc hoặc dấu nặng
     if (/(p|t|c|ch)$/.test(nt)) {
       var hasSacNang = /[áắấéếíóốớúứýạặậẹệịọộợụựỵ]/.test(syl);
       var hasWrongTone = /[àằầèềìòồờùừỳảẳẩẻểỉỏổởủửỷãẵẫẽễĩõỗỡũữỹ]/.test(syl);
@@ -800,81 +936,155 @@ function khopMauVaTu(entry, pat1, pat2) {
   }
 }
 
-function laManNghi(items) {
-  var blob = "";
-  for (var i = 0; i < items.length; i++) {
-    blob += " " + String(items[i].text || "").toLowerCase();
+// ---------------- 6. BỘ PHÂN TÍCH MÀN HÌNH V5 (CHỐNG NHIỄU BÀN PHÍM & TIÊU ĐỀ WEB) ----------------
+// Giữ 3 từ có điểm cao nhất, không sắp xếp lại toàn bộ từ điển mỗi nhịp.
+var lastChain = null;
+function goiYNhanh(seed, prompt) {
+  var size = DICT.length;
+  if (lastChain && lastChain.size === size && lastChain.prompt === prompt) return lastChain.words;
+  var pool = FIRST_SYL_MAP[seed] || [], words = [], scores = [];
+  for (var i = 0; i < pool.length; i++) {
+    var e = pool[i];
+    if (e.word === prompt) continue;
+    var score = (e.isCore ? 5000 : 0) + (SYL_FREQ_MAP[e.p2] || 0);
+    var at = 0;
+    while (at < scores.length && scores[at] >= score) at++;
+    if (at >= 3) continue;
+    words.splice(at, 0, e.word);
+    scores.splice(at, 0, score);
+    if (words.length > 3) { words.pop(); scores.pop(); }
   }
-  if (/câu\s*\d+\s*\/\s*\d+/.test(blob)) return true;
-  if (blob.indexOf("điền đủ những chữ") !== -1) return true;
-  if (blob.indexOf("ghép các mảnh") !== -1) return true;
-  if (blob.indexOf("thành một từ có nghĩa") !== -1) return true;
-  if (blob.indexOf("thành một từ có") !== -1 && blob.indexOf("nghĩa") !== -1) return true;
-  return false;
+  lastChain = { size: size, prompt: prompt, words: words };
+  return words;
 }
 
-function laHangBanPhim(chars) {
-  var s = boDau(String(chars || "")).toLowerCase();
-  return s.indexOf("qwert") !== -1 || s.indexOf("asdfg") !== -1 || s.indexOf("zxcv") !== -1 || s.indexOf("12345") !== -1;
+function chuanChu(s) {
+  s = String(s || "").trim();
+  if (/[\u0300-\u036f]/.test(s)) {
+    try { s = String(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC)); }
+    catch (e) { if (s.normalize) s = s.normalize("NFC"); }
+  }
+  return s;
+}
+
+function docCacHangChu(items, tiles, top, badge) {
+  var w = device.width || 1080, start = 100, rows = [], tol = w * 0.043;
+  var i, j;
+  for (i = 0; i < items.length; i++) {
+    var header = items[i];
+    if (header.cy < top - tol && /^((cau\s*)?\d+\s*\/\s*\d+\s*)?ghep chu$/.test(chuanHoaUi(header.text))) {
+      start = Math.max(start, header.cy + tol);
+    }
+  }
+  function rowAt(y) {
+    for (var k = 0; k < rows.length; k++) if (Math.abs(rows[k].y - y) < tol) return rows[k];
+    var row = { y: y, tiles: [], groups: [] };
+    rows.push(row);
+    return row;
+  }
+  for (i = 0; i < tiles.length; i++) {
+    var t = tiles[i];
+    if (t.cy <= start || t.cy >= top - 8 || !/^[a-z]$/.test(boDau(t.ch.toLowerCase()))) continue;
+    var row = rowAt(t.cy), dup = false;
+    for (j = 0; j < row.tiles.length; j++) {
+      // Hai node cùng vị trí là một ô. Hai chữ giống nhau ở hai vị trí vẫn phải giữ.
+      if (Math.abs(row.tiles[j].cx - t.cx) < w * 0.025) { dup = true; break; }
+    }
+    if (!dup) row.tiles.push(t);
+  }
+  if (badge) {
+    for (i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it.cy <= start || it.cy >= top - 8 || nhanCheDo(it.text) || laNhanDieuHuong(it.text.toLowerCase())) continue;
+      var raw = chuanChu(it.text).replace(/[\u200b-\u200d\ufeff]/g, "");
+      var parts = raw.split(/[\s/|,·]+/);
+      if (parts.length > 1 && !parts.every(function(p) { return p.length === 1; })) continue;
+      var str = parts.join("");
+      if (str.length < 2 || str.length > 14 || !/^[a-z]+$/.test(boDau(str.toLowerCase()))) continue;
+      if (parts.length === 1 && it.w && it.w < w * 0.15 && str.length > 3) continue;
+      var r = rowAt(it.cy);
+      if (!r.groups.some(function(g) { return g.s === str && Math.abs(g.x - it.cx) < tol; })) {
+        r.groups.push({ s: str, x: it.cx });
+      }
+    }
+  }
+  rows.sort(function(a,b) { return a.y - b.y; });
+  var best = [], chain = [], prev = -1;
+  for (i = 0; i < rows.length; i++) {
+    var cur = rows[i];
+    cur.tiles.sort(function(a,b) { return a.cx - b.cx; });
+    cur.groups.sort(function(a,b) { return a.x - b.x; });
+    var grouped = cur.groups.map(function(g) { return g.s; }).join("");
+    var letters = cur.tiles;
+    if (grouped.length > letters.length) {
+      letters = grouped.split("").map(function(ch) { return { ch: ch, cy: cur.y }; });
+    }
+    if (!letters.length || letters.length > 14) continue;
+    if (!badge || cur.y - prev > w * 0.215 || cur.y - prev < w * 0.062) chain = [];
+    if (!chain.length && letters.length < (badge ? 2 : 4)) continue;
+    chain = chain.concat(letters);
+    prev = cur.y;
+    if (chain.length > best.length && chain.length <= 14) best = chain.slice();
+  }
+  return best;
 }
 
 function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
+  var context = { mode: "", promptKey: "", options: {} };
+  var res = phanTichManHinhNoiBo(items, singleTiles, editBoxInfo, context);
+  if (!res) return null;
+  res.mode = context.mode;
+  res.promptKey = context.promptKey;
+  res.options = context.options;
+  // Không đưa từ gợi ý / nội dung gợi ý vào khóa: chúng không tạo ra câu hỏi mới.
+  if (res.mode === "NOI_TU") res.questionKey = "NOI_TU|" + context.promptKey;
+  else if (res.mode === "VA_TU") res.questionKey = "VA_TU|" + res.sig.split("|").slice(1, 3).join("|");
+  else if (res.mode === "GHEP_CHU") res.questionKey = "GHEP_CHU|" + res.sig.split("|").slice(1, 2).join("|");
+  else res.questionKey = res.sig;
+  return res;
+}
+
+function phanTichManHinhNoiBo(items, singleTiles, editBoxInfo, context) {
+  if (lyDoChanManHinh(items, editBoxInfo)) return null;
   var sh = device.height || 2400;
-  if (laManNghi(items)) {
-    pauseUntil = Date.now() + 1400;
-    return {
-      sig: "NGHI",
-      detected: "⏸ Nghỉ giữa câu",
-      status: "⏸ Không điền lúc chuyển câu",
-      cands: [],
-      shouldAutoFill: false,
-      pause: true
-    };
-  }
-  var editTop = editBoxInfo ? editBoxInfo.top : Math.round(sh * 0.62);
-  var editBottom = editBoxInfo ? editBoxInfo.bottom : Math.round(sh * 0.85);
+  var editTop = editBoxInfo ? editBoxInfo.top : Math.round(sh * 0.78);
   var editVal = editBoxInfo ? editBoxInfo.val : "";
   var editHint = editBoxInfo ? editBoxInfo.hint : "";
 
+  // 1. NHẬN DIỆN CHẾ ĐỘ CHƠI CHÍNH XÁC (Không bao giờ bị tiêu đề "Nối Từ Online" đánh lừa!)
   var hasChinhTaBadge = false;
   var hasGhepChuBadge = false;
   var hasVaTuBadge = false;
   var hasNoiTuBadge = false;
 
-  if (editHint.indexOf("gõ từ ghép được") !== -1 || editVal.indexOf("gõ từ ghép được") !== -1) {
+  if (nhanCheDo(editHint) === "GHEP_CHU" || nhanCheDo(editVal) === "GHEP_CHU") {
     hasGhepChuBadge = true;
   }
-  if (editHint.indexOf("nhập từ đầy đủ") !== -1 || editVal.indexOf("nhập từ đầy đủ") !== -1) {
+  if (nhanCheDo(editHint) === "VA_TU" || nhanCheDo(editVal) === "VA_TU") {
     hasVaTuBadge = true;
   }
 
   for (var i = 0; i < items.length; i++) {
-    var raw = items[i].text.trim();
-    var low = raw.toLowerCase();
-
-    if (raw.length <= 28) {
-      if (low.indexOf("cảnh sát chính tả") !== -1 || low.indexOf("chọn từ đúng") !== -1 || low.indexOf("chọn từ sai") !== -1 || low === "chính tả") {
-        hasChinhTaBadge = true;
-      } else if (low.indexOf("ghép chữ") !== -1 || low.indexOf("gõ từ ghép được") !== -1) {
-        hasGhepChuBadge = true;
-      } else if (low.indexOf("vá từ") !== -1 || low.indexOf("nhập từ đầy đủ") !== -1) {
-        hasVaTuBadge = true;
-      } else if (low === "nối từ" || low === "🔗 nối từ") {
-        hasNoiTuBadge = true;
-      }
-    }
+    var badge = nhanCheDo(items[i].text);
+    if (badge === "CHINH_TA") hasChinhTaBadge = true;
+    if (badge === "GHEP_CHU") hasGhepChuBadge = true;
+    if (badge === "VA_TU") hasVaTuBadge = true;
+    if (badge === "NOI_TU") hasNoiTuBadge = true;
   }
 
+  // =========================================================================
+  // ƯU TIÊN 1: 🚨 CẢNH SÁT CHÍNH TẢ (Chỉ xét các lựa chọn khi có nhãn chính tả)
+  // =========================================================================
   var twoSylCandidates = [];
   var seenOpt = {};
-  for (var m = 0; m < items.length; m++) {
+  for (var m = 0; hasChinhTaBadge && m < items.length; m++) {
     var it = items[m];
     if (it.cy < 160) continue;
-
+    // Tách nếu 1 node chứa nhiều dòng
     var subLines = it.text.split(/\r?\n/);
     for (var sl = 0; sl < subLines.length; sl++) {
       var cl = subLines[sl].trim().toLowerCase().replace(/\s+/g, " ");
-      if (UI_IGNORE_MAP[cl]) continue;
+      if (laNhanDieuHuong(cl) || nhanCheDo(cl)) continue;
       var wParts = cl.split(" ");
       if (wParts.length === 2 && cl.length >= 4 && cl.length <= 18) {
         if (/^[a-zA-ZàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ\s]+$/.test(cl)) {
@@ -882,7 +1092,6 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
             seenOpt[cl] = 1;
             twoSylCandidates.push({
               word: cl,
-              skel: khungAmChinhTa(cl),
               score: chamDiemChinhTaV5(cl),
               cx: it.cx,
               cy: it.cy,
@@ -894,19 +1103,11 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
     }
   }
 
-  var skelCounts = {};
-  var maxSkelCount = 0;
-  for (var sc = 0; sc < twoSylCandidates.length; sc++) {
-    var sk = twoSylCandidates[sc].skel;
-    skelCounts[sk] = (skelCounts[sk] || 0) + 1;
-    if (skelCounts[sk] > maxSkelCount) maxSkelCount = skelCounts[sk];
-  }
-
-  if ((hasChinhTaBadge && twoSylCandidates.length >= 2) || (maxSkelCount >= 3 && !hasGhepChuBadge && !hasVaTuBadge)) {
-    currentMode = "CHINH_TA";
-    currentOptionCoords = {};
+  if (hasChinhTaBadge && twoSylCandidates.length >= 2) {
+    context.mode = "CHINH_TA";
+    context.options = {};
     for (var oc = 0; oc < twoSylCandidates.length; oc++) {
-      currentOptionCoords[twoSylCandidates[oc].word] = twoSylCandidates[oc];
+      context.options[twoSylCandidates[oc].word] = twoSylCandidates[oc];
     }
 
     var timTuSai = false;
@@ -930,59 +1131,15 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
     };
   }
 
-  var tilesAboveInput = [];
-  for (var t = 0; t < singleTiles.length; t++) {
-    var tile = singleTiles[t];
-    if (tile.cy > 100 && tile.cy < editTop - 10 && tile.ch !== "_" && tile.ch !== "?") {
-      tilesAboveInput.push(tile);
-    }
-  }
+  if (hasChinhTaBadge || !editBoxInfo || (!editBoxInfo.preview && !laOEditTextGame(editBoxInfo.node))) return null;
 
-  var rowTol = Math.max(56, Math.round(sh * 0.03));
-  var bestTileRow = [];
-  for (var r1 = 0; r1 < tilesAboveInput.length; r1++) {
-    var baseCy = tilesAboveInput[r1].cy;
-    var rowGroup = [];
-    for (var r2 = 0; r2 < tilesAboveInput.length; r2++) {
-      if (Math.abs(tilesAboveInput[r2].cy - baseCy) <= rowTol) rowGroup.push(tilesAboveInput[r2]);
-    }
-    var joined = rowGroup.map(function(x) { return x.ch; }).join("");
-    if (laHangBanPhim(joined)) continue;
-    if (rowGroup.length >= 4 && rowGroup.length <= 12 && rowGroup.length >= bestTileRow.length) {
-      bestTileRow = rowGroup;
-    }
-  }
-
-  if (bestTileRow.length < 4 && hasGhepChuBadge) {
-    var letterReG = /^[a-zA-ZàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ]$/;
-    for (var gm = 0; gm < items.length; gm++) {
-      var itG = items[gm];
-      if (itG.cy > 120 && itG.cy < editTop - 10 && !UI_IGNORE_MAP[itG.text.toLowerCase().trim()] && !laChuBangNoi(itG.text)) {
-        var rawG = itG.text.trim();
-        var spParts = rawG.split(/[\s\/]+/);
-        var charsG = [];
-        if (spParts.length >= 4 && spParts.length <= 12 && spParts.every(function(p) { return p.length === 1; })) {
-          charsG = spParts;
-        } else {
-          var compactG = rawG.replace(/\s+/g, "");
-          if (compactG.length >= 4 && compactG.length <= 12 && compactG.split("").every(function(p) { return letterReG.test(p); })) {
-            charsG = compactG.split("");
-          }
-        }
-        if (charsG.length >= 4 && !laHangBanPhim(charsG.join(""))) {
-          for (var gp = 0; gp < charsG.length; gp++) {
-            bestTileRow.push({ ch: charsG[gp], cx: gp * 50, cy: itG.cy });
-          }
-          break;
-        }
-      }
-    }
-  }
-
-  if (hasGhepChuBadge || (bestTileRow.length >= 4 && !hasVaTuBadge)) {
+  // =========================================================================
+  // Ghép chữ: gom cả hàng cuối kể cả khi hàng này chỉ còn một ô.
+  var bestTileRow = hasVaTuBadge || hasNoiTuBadge ? [] :
+    docCacHangChu(items, singleTiles, editTop, hasGhepChuBadge);
+  if (hasGhepChuBadge || bestTileRow.length >= 4) {
     if (bestTileRow.length >= 4) {
-      currentMode = "GHEP_CHU";
-      bestTileRow.sort(function(a, b) { return a.cx - b.cx; });
+      context.mode = "GHEP_CHU";
       var rawChars = bestTileRow.map(function(x) { return x.ch; }).join("");
       var sTone = sapXepKyTu(rawChars);
       var sNoTone = sapXepKyTu(boDau(rawChars));
@@ -1000,13 +1157,15 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
       }
 
       if (matches.length > 0) {
-
+        // Ưu tiên từ nằm trong bộ 8.152 từ chuẩn lên trước
         matches.sort(function(a, b) {
           var scoreA = (a.isCore ? 50 : 0) + (ghepHint ? chamDiemGoiYVaTu(a, ghepHint) : 0);
           var scoreB = (b.isCore ? 50 : 0) + (ghepHint ? chamDiemGoiYVaTu(b, ghepHint) : 0);
           return scoreB - scoreA;
         });
-        var isSolved = (matches.length === 1) || (ghepHint.length > 0) || (matches[0].isCore === 1);
+        var bestHintScore = ghepHint ? chamDiemGoiYVaTu(matches[0], ghepHint) : 0;
+        var nextHintScore = matches.length > 1 && ghepHint ? chamDiemGoiYVaTu(matches[1], ghepHint) : 0;
+        var isSolved = matches.length === 1 || (bestHintScore >= 70 && bestHintScore - nextHintScore >= 35);
         return {
           sig: "GHEP_CHU|" + sTone + "|" + ghepHint,
           detected: "🧩 Ghép chữ: " + bestTileRow.map(function(x) { return x.ch; }).join(" / "),
@@ -1024,7 +1183,7 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
         };
       }
     } else if (hasGhepChuBadge) {
-      currentMode = "GHEP_CHU";
+      context.mode = "GHEP_CHU";
       return {
         sig: "GHEP_CHU_WAIT|tiles",
         detected: "🧩 Ghép chữ: chưa đọc đủ ô chữ",
@@ -1035,13 +1194,18 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
     }
   }
 
+  // =========================================================================
+  // ƯU TIÊN 3: 🎟️ VÁ TỪ (Ảnh 1 & 2: "n a _   c _ _" + Gợi ý ở giây 13)
+  // =========================================================================
   var pat1 = "", pat2 = "";
   var displayPattern = "";
 
   for (var v = 0; v < items.length; v++) {
     var itV = items[v];
-    if (itV.cy > editTop) continue;
+    if (itV.cy > editTop) continue; // Chỉ quét phía trên ô nhập liệu
     var lineV = itV.text.trim().replace(/[—–−＿▢□☐]/g, "_");
+    if (hasVaTuBadge) lineV = lineV.replace(/[-?]/g, "_");
+    if (!/^[a-z_ ]+$/i.test(boDau(lineV))) continue;
     if (lineV.indexOf("_") !== -1 && lineV.length >= 3 && lineV.length <= 30) {
       displayPattern = lineV;
       if (/\s{2,}/.test(lineV)) {
@@ -1096,7 +1260,7 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
   }
 
   if (pat1 || hasVaTuBadge) {
-    currentMode = "VA_TU";
+    context.mode = "VA_TU";
     if (pat1) {
       var hintLines = [];
       for (var vh = 0; vh < items.length; vh++) {
@@ -1129,7 +1293,9 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
           var sB = (vaHint ? chamDiemGoiYVaTu(b, vaHint) : 0) + (b.isCore ? 10 : 0);
           return sB - sA;
         });
-        var solvedNow = (cands.length === 1) || (vaHint.length > 0);
+        var bestHintScore = vaHint ? chamDiemGoiYVaTu(cands[0], vaHint) : 0;
+        var nextHintScore = cands.length > 1 && vaHint ? chamDiemGoiYVaTu(cands[1], vaHint) : 0;
+        var solvedNow = cands.length === 1 || (bestHintScore >= 70 && bestHintScore - nextHintScore >= 35);
         return {
           sig: "VA_TU|" + pat1 + "|" + pat2 + "|" + vaHint,
           detected: "🎟️ Vá từ: " + displayPattern + (vaHint ? (" (+Gợi ý: " + vaHint.slice(0, 26) + "...)") : ""),
@@ -1157,18 +1323,26 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
     };
   }
 
-  if (hasNoiTuBadge) {
-    currentMode = "NOI_TU";
-    var promptWord = "";
-
+  // =========================================================================
+  // ƯU TIÊN 4: 🔗 NỐI TỪ — không đoạt màn đã có mẫu gạch dưới / ô ghép chữ
+  // =========================================================================
+  var coMauKhac = hasChinhTaBadge || hasGhepChuBadge || hasVaTuBadge || !!pat1 || bestTileRow.length >= 4;
+  if (hasNoiTuBadge || !coMauKhac) {
+    context.mode = "NOI_TU";
+    var promptWord = "", promptCy = -1;
+    // Chỉ tìm thẻ từ gốc nằm PHÍA TRÊN ô nhập liệu (cy < editTop) để không bao giờ đọc nhầm Gboard clipboard ("📋 hoa bia") hay bóng chat!
     for (var n = 0; n < items.length; n++) {
       var itN = items[n];
       if (itN.cy > 140 && itN.cy < editTop - 10) {
         var wClean = itN.text.trim().toLowerCase().replace(/\s+/g, " ");
-        if (!UI_IGNORE_MAP[wClean] && wClean.split(" ").length === 2 && wClean.length <= 18) {
+        if (!laNhanDieuHuong(wClean) && !nhanCheDo(wClean) && wClean.split(" ").length === 2 && wClean.length <= 18) {
+          if (editVal && editVal.split(/\s+/).length === 1) {
+            if (!khopTieng(wClean.split(" ")[1], editVal.toLowerCase())) continue;
+            wClean = wClean.split(" ")[0] + " " + editVal.toLowerCase();
+          }
           if (/^[a-zA-ZàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ\s]+$/.test(wClean)) {
-            promptWord = wClean;
-            break;
+            // Chọn từ gần ô nhập nhất; không lấy nhãn điều hướng phía trên.
+            if (!promptWord || itN.cy > promptCy) { promptWord = wClean; promptCy = itN.cy; }
           }
         }
       }
@@ -1178,55 +1352,14 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
     if (promptWord) {
       var pParts = promptWord.split(" ");
       seedSyl = pParts[pParts.length - 1];
-    } else if (editVal && editVal.trim().split(/\s+/).length === 1 && !UI_IGNORE_MAP[editVal.trim().toLowerCase()]) {
-      seedSyl = editVal.trim().toLowerCase();
     }
 
     if (seedSyl) {
-      var pool = (FIRST_SYL_MAP[seedSyl] || []).slice();
-      if (pool.length === 0) {
-        pool = (FIRST_SYL_NOTONE_MAP[boDau(seedSyl)] || []).slice();
-      }
-
-      pool.sort(function(a, b) {
-        var sA = (a.isCore ? 5000 : 0) + (SYL_FREQ_MAP[a.p2] || 0);
-        var sB = (b.isCore ? 5000 : 0) + (SYL_FREQ_MAP[b.p2] || 0);
-        return sB - sA;
-      });
-
-      var promptKey = promptWord || seedSyl;
-      currentPromptKey = promptKey;
-      var tried = triedForPrompt[promptKey] || {};
-      var filtered = [];
-      for (var p = 0; p < pool.length; p++) {
-        var candW = pool[p].word;
-        if (candW !== promptWord && !tried[candW]) filtered.push(candW);
-      }
-      if (filtered.length === 0 && pool.length > 0) {
-        triedForPrompt[promptKey] = {};
-        for (var p2 = 0; p2 < pool.length; p2++) {
-          if (pool[p2].word !== promptWord) filtered.push(pool[p2].word);
-        }
-      }
-
+      var promptKey = promptWord;
+      context.promptKey = promptKey;
+      var filtered = goiYNhanh(seedSyl, promptKey);
       if (filtered.length > 0) {
-        var nowMs = Date.now();
         var choice = filtered[0];
-        var inCooldown = noiTuState.prompt === promptKey && noiTuState.filled && (nowMs - noiTuState.at) < 1700;
-        if (inCooldown) {
-          choice = noiTuState.filled;
-          var rest = [];
-          for (var ri = 0; ri < filtered.length && rest.length < 2; ri++) {
-            if (filtered[ri] !== choice) rest.push(filtered[ri]);
-          }
-          return {
-            sig: "NOI_TU|" + promptKey + "|" + choice,
-            detected: "🔗 Nối từ: " + (promptWord || seedSyl) + " → nối âm " + seedSyl,
-            status: "⏳ Chờ game nhận \"" + choice + "\"...",
-            cands: [choice].concat(rest),
-            shouldAutoFill: false
-          };
-        }
         return {
           sig: "NOI_TU|" + promptKey + "|" + choice,
           detected: "🔗 Nối từ: " + (promptWord || seedSyl) + " → nối âm " + seedSyl,
@@ -1250,19 +1383,16 @@ function phanTichManHinhV5(items, singleTiles, editBoxInfo) {
   return null;
 }
 
+// ---------------- 7. ĐỌC MÀN HÌNH: ACCESSIBILITY, OCR KHI THIẾU CHỮ ----------------
 function laChuBangNoi(clean) {
   if (!clean) return true;
-  if (clean.indexOf("autofill noitu.fun") !== -1 || clean.indexOf("1.0.0") !== -1) return true;
+  if (clean.indexOf("Vua Tiếng Việt V1.1") !== -1 || clean.indexOf("Vua Tiếng Việt V6") !== -1 || clean.indexOf("Vua Tiếng Việt V5") !== -1) return true;
   if (clean.indexOf("Đang quét màn hình") !== -1) return true;
   if (clean.indexOf("[Tự điền:") !== -1 || clean.indexOf("[Tự gửi:") !== -1) return true;
   if (clean.indexOf("OCR:") === 0) return true;
   if (/^\d+ từ$/.test(clean)) return true;
-  if (clean.indexOf("✅") !== -1 || clean.indexOf("⚠️") !== -1 || clean.indexOf("👁") !== -1) return true;
-  if (clean.indexOf("🚨") !== -1 || clean.indexOf("🧩") !== -1 || clean.indexOf("⏳") !== -1 || clean.indexOf("⚡") !== -1) return true;
-  if (clean.indexOf("🎟️") !== -1 || clean.indexOf("🔗") !== -1) return true;
   if (clean.indexOf("Đang nạp") !== -1 || clean.indexOf("Chạm từ bên dưới") !== -1) return true;
   if (clean.indexOf("Đã điền") !== -1 || clean.indexOf("Đã chạm") !== -1 || clean.indexOf("Không điền") !== -1) return true;
-  if (clean.indexOf("⏸") !== -1 || clean.indexOf("Nghỉ giữa câu") !== -1 || clean.indexOf("Không điền lúc chuyển") !== -1) return true;
   if (/^[123]\.\s+/.test(clean)) return true;
   if (clean === "✿" || clean === "!") return true;
   return false;
@@ -1272,93 +1402,117 @@ function napNodeVao(n, items, singleTiles, editHolder) {
   var cls = String(n.className() || "");
   var b = n.bounds();
   var raw = n.text() || n.desc();
-  var clean = raw ? String(raw).trim() : "";
-
-  if (cls.indexOf("EditText") !== -1 && b.top > 180 && b.width() > 100) {
-    var hTxt = "";
-    try { if (n.hint) hTxt = String(n.hint() || ""); } catch (eH) {}
-    editHolder.info = {
-      top: b.top,
-      bottom: b.bottom,
-      cy: b.centerY(),
-      val: clean,
-      hint: hTxt.toLowerCase()
-    };
-    lastEditCenter = { x: b.centerX(), y: b.centerY(), top: b.top, bottom: b.bottom, h: b.height() };
+  var clean = raw ? chuanChu(raw) : "";
+  if (cls.indexOf("EditText") !== -1 || (typeof n.editable === "function" && n.editable())) {
+    if (laOEditTextGame(n)) editHolder.edits.push(n);
+    else if (/^(https?:\/\/)?(www\.)?noitu\.fun(\/|$)/i.test(clean)) editHolder.gamePage = true;
     return;
   }
-  if (!clean || laChuBangNoi(clean)) return;
-
-  var lowClean = clean.toLowerCase();
-  if (!editHolder.info && (lowClean.indexOf("nhập từ") !== -1 || lowClean.indexOf("gõ từ ghép") !== -1)) {
-    editHolder.info = { top: b.top, bottom: b.bottom, cy: b.centerY(), val: "", hint: lowClean };
-    lastEditCenter = { x: b.centerX(), y: b.centerY(), top: b.top, bottom: b.bottom, h: b.height() };
+  if (!clean || laChuBangNoi(clean) || laBanPhim(n)) return;
+  if (/^(https?:\/\/)?(www\.)?noitu\.fun(\/|$)/i.test(clean)) editHolder.gamePage = true;
+  // Các ô rời có thể không có WebView cha dù nhãn và ô nhập có.
+  var oneLetter = clean.length === 1 && /^[a-z_?]$/.test(boDau(clean.toLowerCase()));
+  if (!oneLetter && !laNodeTrongWeb(n)) {
+    items = editHolder.other;
+    singleTiles = editHolder.otherTiles;
   }
-
   clean = clean.replace(/[—–−＿]/g, "_");
-  if (clean.length === 1 && /[a-zA-ZàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ_?]/.test(clean)) {
-    if (!editHolder.tileSeen) editHolder.tileSeen = {};
-    var tileKey = clean + "@" + Math.round(b.centerX() / 10) + "@" + Math.round(b.centerY() / 10);
-    if (editHolder.tileSeen[tileKey]) return;
-    editHolder.tileSeen[tileKey] = 1;
-    singleTiles.push({ ch: clean, cx: b.centerX(), cy: b.centerY(), left: b.left, top: b.top, h: b.height() });
+  if (oneLetter || clean === "_") {
+    singleTiles.push({ ch: clean, cx: b.centerX(), cy: b.centerY(), left: b.left, top: b.top, h: b.height(), w: b.width() });
   } else {
-    items.push({ text: clean, cx: b.centerX(), cy: b.centerY(), node: n });
+    items.push({ text: clean, cx: b.centerX(), cy: b.centerY(), h: b.height(), w: b.width(), node: n });
   }
 }
 
 function docAccessibility() {
-  var items = [];
-  var singleTiles = [];
-  var editHolder = { info: null };
-  function quet(clsName) {
-    var list = null;
-    try { list = className(clsName).visibleToUser(true).find(); } catch (e) { return; }
+  var items = [], singleTiles = [], editHolder = { edits: [], other: [], otherTiles: [], gamePage: false };
+  function nhanDanhSach(list) {
     if (!list) return;
     for (var i = 0; i < list.length; i++) {
       try { napNodeVao(list[i], items, singleTiles, editHolder); } catch (e2) {}
     }
   }
-  quet("android.widget.TextView");
-  quet("android.widget.Button");
-  quet("android.widget.EditText");
+  // Chỉ duyệt cây Trợ năng một lượt nếu máy cho phép.
+  var list = null;
   try {
-    var letters = textMatches(/^[a-zA-ZàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ]$/).visibleToUser(true).find();
-    if (letters) {
-      for (var li = 0; li < letters.length; li++) {
-        try { napNodeVao(letters[li], items, singleTiles, editHolder); } catch (eL) {}
-      }
+    if (typeof classNameMatches === "function") {
+      list = classNameMatches(/^(android\.widget\.(TextView|Button|EditText|ImageView|CheckedTextView)|android\.view\.(View|ViewGroup))$/).visibleToUser(true).find();
     }
-  } catch (eLetters) {}
-  return { items: items, singleTiles: singleTiles, editBoxInfo: editHolder.info };
-}
-
-function batChupManHinh() {
-  if (screenCaptureOn || screenCaptureTried) return screenCaptureOn;
-  screenCaptureTried = true;
-  var tries = [
-    function() { return requestScreenCapture(false); },
-    function() { return images.requestScreenCapture(false); },
-    function() { return $images.requestScreenCapture({ orientation: 1 }); }
-  ];
-  for (var i = 0; i < tries.length; i++) {
-    try {
-      if (tries[i]()) { screenCaptureOn = true; break; }
-    } catch (eCap) {}
+  } catch (e) {}
+  if (list && list.length) nhanDanhSach(list);
+  else {
+    var types = ["android.widget.TextView", "android.widget.Button", "android.widget.EditText",
+      "android.view.View", "android.view.ViewGroup", "android.widget.ImageView", "android.widget.CheckedTextView"];
+    for (var t = 0; t < types.length; t++) {
+      try { nhanDanhSach(className(types[t]).visibleToUser(true).find()); } catch (e1) {}
+    }
   }
-  if (!screenCaptureOn) lastError = "Chưa có quyền chụp màn hình";
-  return screenCaptureOn;
+  // Một số trình duyệt không trả về WebView cha. Chỉ dùng phương án này
+  // khi trang, nhãn vòng chơi hoặc ô trả lời cho biết đây là câu hỏi.
+  var other = editHolder.other;
+  var allowOther = editHolder.gamePage || other.some(function(it) { return !!nhanCheDo(it.text); }) ||
+    editHolder.edits.some(function(n) { return !!nhanCheDo(docHint(n)); });
+  var isPuzzle = items.concat(other).some(function(it) { return nhanCheDo(it.text) === "GHEP_CHU"; }) ||
+    editHolder.edits.some(function(n) { return nhanCheDo(docHint(n)) === "GHEP_CHU"; });
+  if (allowOther && !items.length) {
+    items = other;
+    singleTiles = singleTiles.concat(editHolder.otherTiles);
+  } else if (other.length) {
+    if (isPuzzle) singleTiles = singleTiles.concat(editHolder.otherTiles);
+    // Giữ dấu hiệu dừng kể cả khi hộp thoại thuộc cửa sổ khác.
+    items = items.concat(other.filter(function(it) {
+      return !!lyDoChanManHinh([it], null) || !!nhanCheDo(it.text) || (isPuzzle && it.text.length <= 32 &&
+        /^[a-z\s/|,·]+$/.test(boDau(it.text.toLowerCase()))) ||
+        (editHolder.gamePage && editHolder.edits.some(function(n) {
+          return dangNhap(n) && trungTiengCuoi([it], n.bounds().top, String(n.text() || "").trim().toLowerCase());
+        }));
+    }));
+  }
+  return { items: items, singleTiles: singleTiles, edits: editHolder.edits, gamePage: editHolder.gamePage,
+    editBoxInfo: chonOEditTextGame(editHolder.edits, items, editHolder.gamePage) };
 }
 
-function chupManHinh() {
-  try { if (typeof captureScreen === "function") { var a = captureScreen(); if (a) return a; } } catch (e1) {}
-  try { if (typeof images !== "undefined" && images.captureScreen) { var b = images.captureScreen(); if (b) return b; } } catch (e2) {}
-  try { if (typeof $images !== "undefined" && $images.captureScreen) return $images.captureScreen(); } catch (e3) {}
-  return null;
+function hienQuyen(s) {
+  if (captureState === s) return;
+  captureState = s;
+  ui.run(function() { floatWin.btnCapture.setText(s); });
+}
+
+// Không phụ thuộc vào việc Chrome đã trả về ô nhập chưa.
+// Từ chối hoặc mất quyền chỉ thử lại khi người dùng yêu cầu.
+function xinQuyenNen(thuLai) {
+  if (ocrMode === "off" || captureRequestBusy) return;
+  if (screenCaptureOn) {
+    captureError = "";
+    hienQuyen("Đã cấp quyền");
+    return;
+  }
+  if (screenCaptureTried && !thuLai) return;
+  captureRequestBusy = true;
+  screenCaptureTried = true;
+  captureError = "";
+  hienQuyen("Đang xin quyền…");
+  threads.start(function() {
+    try {
+      if (typeof requestScreenCapture === "function") {
+        screenCaptureOn = !!requestScreenCapture(false);
+      } else {
+        screenCaptureOn = !!images.requestScreenCapture(false);
+      }
+      if (!screenCaptureOn) captureError = "Chưa được phép chụp màn hình";
+    } catch (err) {
+      screenCaptureOn = false;
+      captureError = "Lỗi xin quyền chụp màn hình";
+      lastError = String(err);
+    } finally {
+      captureRequestBusy = false;
+      if (ocrMode !== "off") hienQuyen(screenCaptureOn ? "Đã cấp quyền" : "Xin lại quyền");
+    }
+  });
 }
 
 function chuanHoaOcr(s) {
-  return String(s || "").replace(/[—–−＿▢□☐◯○●•·]/g, "_").replace(/\s+/g, " ").trim();
+  return String(s || "").replace(/[—–−＿▢□☐]/g, "_").replace(/\s+/g, " ").trim();
 }
 
 function boundsCenter(b) {
@@ -1385,6 +1539,10 @@ function boundsCenter(b) {
 
 function pushOcrObj(obj, into) {
   if (obj === null || obj === undefined) return;
+  if (typeof obj.size === "function" && typeof obj.get === "function") {
+    for (var idx = 0; idx < obj.size(); idx++) pushOcrObj(obj.get(idx), into);
+    return;
+  }
   var kids = obj.children;
   if ((!kids || !kids.length) && obj.getTextBlocks) {
     try { kids = obj.getTextBlocks(); } catch (eB) {}
@@ -1400,117 +1558,510 @@ function pushOcrObj(obj, into) {
   }
   var text = obj.text || obj.words || obj.label || "";
   if (!text && obj.getText) { try { text = obj.getText(); } catch (eT) {} }
+  if (!text && obj.getLabel) { try { text = obj.getLabel(); } catch (eL) {} }
   text = chuanHoaOcr(text);
   if (!text) return;
   if (typeof obj.confidence === "number" && obj.confidence < 0.2) return;
   var bb = boundsCenter(obj.bounds || obj.rect || obj.frame);
+  if (!bb && obj.getBounds) bb = boundsCenter(obj.getBounds());
+  if (!bb && obj.getBoundingBox) bb = boundsCenter(obj.getBoundingBox());
   if (!bb && typeof obj.left === "number") bb = boundsCenter(obj);
   if (!bb) return;
-  into.push({ text: text, cx: bb.cx, cy: bb.cy, top: bb.top, bottom: bb.bottom, w: bb.w, h: bb.h });
+  into.push({ text: text, cx: bb.cx, cy: bb.cy, top: bb.top, bottom: bb.bottom, left: bb.left, w: bb.w, h: bb.h });
 }
 
-function blocksToItems(blocks) {
+function blocksToItems(blocks, overlay) {
   var items = [];
   var singleTiles = [];
   var editBoxInfo = null;
-  var letterRe = /^[a-zA-ZàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ_?]$/;
+  var letterRe = /^[a-z_?]$/;
   for (var i = 0; i < blocks.length; i++) {
     var bl = blocks[i];
-    var clean = bl.text;
+    if (overlay && bl.cx >= overlay.x && bl.cx <= overlay.x + overlay.w &&
+        bl.cy >= overlay.y && bl.cy <= overlay.y + overlay.h) continue;
+    var clean = chuanChu(bl.text);
     if (!clean || laChuBangNoi(clean)) continue;
     var low = clean.toLowerCase();
-    if (!editBoxInfo && (low.indexOf("nhập từ") !== -1 || low.indexOf("gõ từ ghép") !== -1)) {
-      editBoxInfo = {
-        top: bl.top || (bl.cy - 40),
-        bottom: bl.bottom || (bl.cy + 40),
-        cy: bl.cy,
-        val: "",
-        hint: low
-      };
-      lastEditCenter = {
-        x: bl.cx, y: bl.cy,
-        top: editBoxInfo.top, bottom: editBoxInfo.bottom,
-        h: editBoxInfo.bottom - editBoxInfo.top
-      };
-    }
-    if (clean.length === 1 && letterRe.test(clean)) {
+    if (clean.length === 1 && letterRe.test(boDau(clean.toLowerCase()))) {
       singleTiles.push({ ch: clean, cx: bl.cx, cy: bl.cy, left: bl.cx, top: bl.cy, h: bl.h || 40 });
     } else {
-      items.push({ text: clean, cx: bl.cx, cy: bl.cy, node: null });
+      items.push({ text: clean, cx: bl.cx, cy: bl.cy, h: bl.h, w: bl.w, node: null });
     }
   }
   return { items: items, singleTiles: singleTiles, editBoxInfo: editBoxInfo };
 }
 
-function docOCR() {
-  if (!batChupManHinh()) return null;
-  var img = null;
+// OCR thường bỏ nét gạch hồng. Chỉ đo các nét ngay dưới một hàng chữ
+// của thẻ Vá từ, không dùng vị trí này để bấm hay suy đoán ô nhập.
+function boSungMauVaTu(img, parsed, acc) {
   try {
-    img = chupManHinh();
-    if (!img) return null;
-    var raw = null;
-    if (typeof gmlkit !== "undefined" && gmlkit && gmlkit.ocr) {
-      try { raw = gmlkit.ocr(img, "latin"); } catch (e1) {
-        try { raw = gmlkit.ocr(img); } catch (e2) {}
+    var input = acc && acc.editBoxInfo;
+    var all = parsed.items.concat(acc ? acc.items : []);
+    var va = (input && nhanCheDo(input.hint) === "VA_TU") ||
+      all.some(function(it) { return nhanCheDo(it.text) === "VA_TU"; });
+    if (!va || lyDoChanManHinh(all, input)) return;
+    var bitmap = img.getBitmap ? img.getBitmap() : null;
+    var read = bitmap ? function(x, y) { return bitmap.getPixel(x, y); } :
+      function(x, y) { return img.pixel(x, y); };
+    var width = img.getWidth(), height = img.getHeight();
+    var top = height * 0.18, bottom = input ? input.top : height * 0.75;
+    for (var j = 0; j < all.length; j++) {
+      if (laNhanOGame(all[j].text)) bottom = Math.min(bottom, all[j].cy);
+      else if (nhanCheDo(all[j].text) === "VA_TU") top = Math.max(top, all[j].cy);
+    }
+    var parts = parsed.items.concat(parsed.singleTiles).filter(function(it) {
+      return it.cy > top && it.cy < bottom && it.h > 0 && it.h < width * 0.12;
+    }).sort(function(a, b) { return a.cy - b.cy; });
+    var checked = 0;
+    while (parts.length && checked < 4) {
+      var first = parts.shift(), row = [first];
+      while (parts.length && parts[0].cy - first.cy < width * 0.028) row.push(parts.shift());
+      row.sort(function(a,b) { return a.cx - b.cx; });
+      var txt = row.map(function(it) { return it.text || it.ch; }).join("").replace(/\s/g, "").toLowerCase();
+      if (!/^[a-z]{1,11}$/.test(boDau(txt)) || laNhanDieuHuong(txt)) continue;
+      checked++;
+      var base = Math.round(first.cy + first.h / 2);
+      var step = Math.max(1, Math.floor(width / 330)), bars = [];
+      for (var y = base - Math.round(width * 0.012); y <= base + width * 0.018; y += step) {
+        var runs = [], start = -1;
+        for (var x = Math.round(width * 0.07); x < width * 0.94; x += step) {
+          var rgb = read(x, y), r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+          if (r > 202 && r - g > 43 && g > 55 && b - g > 24 && r - b > 13) {
+            if (start < 0) start = x;
+          } else if (start >= 0) {
+            if (x - start > width * 0.015 && x - start < width * 0.065) {
+              runs.push({ ch: "_", cx: (start + x) / 2, cy: first.cy, w: x - start });
+            }
+            start = -1;
+          }
+        }
+        if (runs.length > bars.length) bars = runs;
       }
-    }
-    if (!raw && typeof paddle !== "undefined" && paddle && paddle.ocr) {
-      try { raw = paddle.ocr(img); } catch (e3) {}
-    }
-    if (!raw && typeof $ocr !== "undefined" && $ocr) {
-      try { if ($ocr.detect) raw = $ocr.detect(img); } catch (e4) {}
-      if (!raw) { try { if ($ocr.recognize) raw = $ocr.recognize(img); } catch (e5) {} }
-      if (!raw) { try { if ($ocr.recognizeText) raw = { text: $ocr.recognizeText(img) }; } catch (e6) {} }
-    }
-    if (typeof raw === "string") raw = { text: raw };
-    if (!raw) {
-      lastError = "Máy không có gmlkit/paddle OCR";
-      return null;
-    }
-    var blocks = [];
-    if (typeof raw.length === "number") {
-      for (var i = 0; i < raw.length; i++) pushOcrObj(raw[i], blocks);
-    } else {
-      pushOcrObj(raw, blocks);
-      if (blocks.length === 0 && raw.text) {
-        var lines = String(raw.text).split(/\n/);
-        var sh = device.height || 2400;
-        var sw = device.width || 1080;
-        for (var li = 0; li < lines.length; li++) {
-          var lt = chuanHoaOcr(lines[li]);
-          if (!lt) continue;
-          blocks.push({
-            text: lt,
-            cx: sw / 2,
-            cy: Math.round(sh * (0.18 + 0.55 * li / Math.max(lines.length, 1))),
-            top: 0, bottom: 0, w: sw, h: 40
-          });
+      if (!bars.length || bars.length + txt.length < 4 || bars.length + txt.length > 13) continue;
+      // Đo vị trí chữ bằng cột điểm tối kể cả khi OCR gộp nhiều chữ vào một dòng.
+      var xs = [], left = -1, last = 0;
+      var high = Math.round(base - width * 0.053), low = base + width * 0.003;
+      for (var col = Math.round(width * 0.07); col < width * 0.94; col += step) {
+        var dark = false;
+        for (var yy = high; yy <= low; yy += step * 2) {
+          var c = read(col, yy);
+          if (((c >> 16) & 255) < 90 && ((c >> 8) & 255) < 110 && (c & 255) < 100) { dark = true; break; }
+        }
+        if (dark) {
+          if (left < 0) left = col;
+          last = col;
+        } else if (left >= 0 && col - last >= step * 2) {
+          if (last - left + step >= width * 0.005) xs.push((left + last) / 2);
+          left = -1;
         }
       }
+      if (xs.length !== txt.length) continue;
+      for (var i = 0; i < xs.length; i++) bars.push({ ch: txt.charAt(i), cx: xs[i], cy: first.cy });
+      bars.sort(function(a,b) { return a.cx - b.cx; });
+      var gap = 0, cut = 0;
+      for (var k = 1; k < bars.length; k++) {
+        var dx = bars[k].cx - bars[k - 1].cx;
+        if (dx > gap) { gap = dx; cut = k; }
+      }
+      var avg = (bars[bars.length - 1].cx - bars[0].cx) / (bars.length - 1);
+      if (avg < width * 0.018 || avg > width * 0.095) continue;
+      var pat = bars.map(function(it) { return it.ch; }).join("");
+      if (gap > avg * 1.32) pat = pat.slice(0, cut) + "   " + pat.slice(cut);
+      parsed.items.unshift({ text: pat, cx: width / 2, cy: first.cy, node: null });
+      return;
     }
-    return blocksToItems(blocks);
+  } catch (e) { /* Có thể dùng trực tiếp gạch dưới do OCR trả về. */ }
+}
+
+function laManGhep(acc) {
+  if (!acc) return false;
+  var b = acc.editBoxInfo;
+  return !!((b && nhanCheDo(b.hint) === "GHEP_CHU") ||
+    acc.items.some(function(it) { return nhanCheDo(it.text) === "GHEP_CHU"; }));
+}
+
+// Đọc lưới trên vùng phía trên ô nhập. Pixel chỉ dùng để nhận chữ, không để bấm.
+function layOChu(img, acc) {
+  if (!img.getWidth || !img.getHeight) return [];
+  var w = img.getWidth(), h = img.getHeight();
+  var scale = w / (device.width || w);
+  var y0 = Math.floor(0.12 * h), y1 = Math.min(h, Math.ceil(acc.editBoxInfo ? acc.editBoxInfo.top * scale : h * 0.74));
+  for (var k = 0; k < acc.items.length; k++) {
+    var label = acc.items[k];
+    if (nhanCheDo(label.text) === "GHEP_CHU" && !laNhanOGame(label.text) && label.cy * scale < y1 - w * 0.10) {
+      y0 = Math.max(y0, Math.floor(label.cy * scale));
+    }
+  }
+  if (y1 - y0 < w * 0.07) return [];
+  var bmp = img.getBitmap ? img.getBitmap() : null, pixels = null;
+  if (bmp && bmp.getPixels && typeof java !== "undefined") {
+    try {
+      pixels = java.lang.reflect.Array.newInstance(java.lang.Integer.TYPE, w * (y1 - y0));
+      bmp.getPixels(pixels, 0, w, 0, y0, w, y1 - y0);
+    } catch (e) { pixels = null; }
+  }
+  function read(x,y) {
+    if (pixels) return pixels[(y - y0) * w + x];
+    return bmp ? bmp.getPixel(x,y) : img.pixel(x,y);
+  }
+  var step = Math.max(2, Math.round(w / 170)), nx = Math.floor((w - 1) / step);
+  var ny = Math.floor((y1 - y0 - 1) / step), grid = [], out = [];
+  for (var y = 0; y < ny; y++) {
+    for (var x = 0; x < nx; x++) {
+      var color = read(x * step, y0 + y * step);
+      grid.push(((color >> 16) & 255) > 218 && ((color >> 8) & 255) > 210 && (color & 255) > 190);
+    }
+  }
+  var offsets = [-nx, nx, -1, 1];
+  for (var id = 0; id < grid.length; id++) {
+    if (!grid[id]) continue;
+    var q = [id], x0 = nx, x1 = 0, minY = ny, maxY = 0;
+    grid[id] = false;
+    for (var j = 0; j < q.length; j++) {
+      var cur = q[j], px = cur % nx, py = Math.floor(cur / nx);
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px);
+      minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+      for (var d = 0; d < 4; d++) {
+        var next = cur + offsets[d];
+        if ((d === 2 && !px) || (d === 3 && px === nx - 1) || !grid[next]) continue;
+        grid[next] = false;
+        q.push(next);
+      }
+    }
+    var width = (x1-x0+1) * step, height = (maxY-minY+1) * step;
+    if (width < w * 0.063 || width > w * 0.165 || Math.abs(width - height) > width * 0.19 ||
+        q.length * step * step < 0.55 * width * height) continue;
+    var cx = (x0+x1)*step/2, cy = y0 + (minY+maxY)*step/2;
+    var feature = mauNetChu(read, cx, cy, Math.min(width,height));
+    if (feature) out.push({ cx: cx/scale, cy: cy/scale, h: height/scale, f: feature });
+  }
+  if (out.length < 4 || out.length > 14) return [];
+  out.sort(function(a,b) { return Math.abs(a.cy-b.cy) < a.h * 0.40 ? a.cx-b.cx : a.cy-b.cy; });
+  return out;
+}
+
+// Mã hoá nét tối trong từng ô thành mật độ mực trên lưới nhỏ.
+// Chuẩn hóa theo chiều cao, chiều rộng thực của nét để chịu được thay đổi tỉ lệ.
+function mauNetChu(read, cx, cy, side) {
+  var xs = [], ys = [], xMin = side, yMin = side, xMax = -side, yMax = -side;
+  var bound = Math.floor(side * 0.335);
+  for (var y = -bound; y <= bound; y++) {
+    for (var x = -bound; x <= bound; x++) {
+      var c = read(Math.round(cx + x), Math.round(cy + y));
+      if (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) > 410) continue;
+      xs.push(x); ys.push(y);
+      xMin = Math.min(xMin,x); xMax = Math.max(xMax,x);
+      yMin = Math.min(yMin,y); yMax = Math.max(yMax,y);
+    }
+  }
+  if (xs.length < side * side * 0.008) return null;
+  var width = xMax-xMin+1, height = yMax-yMin+1, vec = [];
+  for (var k = 0; k < 120; k++) vec.push(0);
+  for (var i = 0; i < xs.length; i++) {
+    var dx = (xs[i]-xMin+0.5)*10/width-0.5, dy = (ys[i]-yMin+0.5)*12/height-0.5;
+    var a = Math.floor(dx), b = Math.floor(dy);
+    for (var u = a; u <= a+1; u++) {
+      for (var v = b; v <= b+1; v++) {
+        if (u >= 0 && v >= 0 && u < 10 && v < 12) vec[v*10+u] += (1-Math.abs(dx-u))*(1-Math.abs(dy-v));
+      }
+    }
+  }
+  var code = "";
+  for (var s = 0; s < vec.length; s++) code += String(Math.min(9,Math.round(vec[s]*1080/(width*height))));
+  return [Math.round(100*width/side), Math.round(100*height/side), code];
+}
+
+// Mẫu đặc trưng của từng chữ trong hai ảnh. Không lưu ảnh màn hình.
+// Có thể bổ sung mẫu trong phiên từ ô chữ mà Trợ năng đọc rõ.
+var MAU_CHU = {
+  "ư": [[25,26,"571006737589202996988820299984882029996189201897108820069300882006930089302994007962699400598899971028999898100274227400"],[26,28,"571006836789200796988820069995882006998389200797208820069300883006950089601898105961599710498889971028999898100156216610"],[26,28,"485003734759600796888960069997896006998389600798208960069710696005971059601798104972599710389889971005999899300133216720"]],
+  "a": [[22,28,"013777877106999999932889779893398511589359920029937982002893798200489379920089933985138893288978989306999999950135744784"]],
+  "n": [[21,29,"585134431089989999508999999982899844899489961049978993002898899300069889930006988993000698899300069849920006971630000361"],[21,29,"165014431079978999618999999993599964899639982039983997101798399300069839930006983993000698399300069839930006983861000375"],[21,29,"585136631089989999618999999993899844899489961049978993002898899300069889930006988993000698899300069879920006971430000361"]],
+  "ợ": [[25,35,"026888417717998997984983169995696002895089400179308970017930599314992017997996000388986100001384000000059510000005850000"]],
+  "L": [[19,39,"779400000099950000008894000000889400000099940000008881000000888000000099900000008880000000888222222199989989865697887963"]],
+  "g": [[21,42,"003688752026998899827984115993896000399389600039937984115993389988999602688889980001113898000000069812200039986876536884"],[22,39,"003688852006899999813985225893797100289389710028936982002893398855889303799999930015554893000000289300000028961321002784"]],
+  "m": [[35,28,"247723772089999999718988998882882388249599119602968811850068881185005899119600698811850058881185005868119600695501630055"]],
+  "ặ": [[21,46,"048611684005898887300137996530168999999369843479938960003993896000399389600179945997679997035777578600037731100002662000"]],
+  "h": [[21,42,"784000000089600000008960000000896111100089878886208998888982899411499689930039988993003998699300399839930039982772002773"]],
+  "C": [[28,39,"001368875302799999971798422221498300000069600000008940000000894000000069500000004971000011289621257605999899840036875310"]],
+  "đ": [[25,42,"000001760000344698420189999997003667996200368899300499889930389412893049700179307970017930698214893028987899300368876820"]],
+  "ờ": [[25,40,"005620000000697300000016881000002355102204999963883894479997795003896189200179308960018930489525881016998983000156752000"]]
+};
+
+function soMau(f) {
+  var best = 1e6, next = 1e6, letter = "";
+  for (var ch in MAU_CHU) {
+    if (!Object.prototype.hasOwnProperty.call(MAU_CHU, ch)) continue;
+    var samples = MAU_CHU[ch], score = 1e6;
+    for (var i = 0; i < samples.length; i++) {
+      var q = samples[i], dx = f[0]-q[0], dy = f[1]-q[1];
+      var size = (dx*dx + dy*dy) * 0.12;
+      if (size > 8) continue;
+      var sum = 0;
+      for (var j = 0; j < f[2].length; j++) {
+        var d = f[2].charCodeAt(j) - q[2].charCodeAt(j);
+        sum += d*d;
+      }
+      score = Math.min(score, size + sum/120);
+    }
+    if (score < best) { next = best; best = score; letter = ch; }
+    else if (score < next) next = score;
+  }
+  return best < 5 && next - best > 3 ? letter : "";
+}
+
+function chuGanO(o, tiles) {
+  var ch = "";
+  for (var j = 0; j < tiles.length; j++) {
+    var t = tiles[j];
+    if (Math.abs(t.cx-o.cx) > o.h*0.42 || Math.abs(t.cy-o.cy) > o.h*0.42 ||
+        !/^[a-z]$/.test(boDau(t.ch.toLowerCase()))) continue;
+    if (ch && t.ch !== ch) return "";
+    ch = t.ch;
+  }
+  return ch;
+}
+
+function ganChuVaoO(cells, acc, parsed) {
+  if (!cells.length) return null;
+  var tiles = [], unknown = 0;
+  for (var i = 0; i < cells.length; i++) {
+    var cell = cells[i], ch = chuGanO(cell, acc.singleTiles);
+    if (ch) {
+      var samples = MAU_CHU[ch] || (MAU_CHU[ch] = []);
+      if (samples.length < 4 && soMau(cell.f) !== ch) samples.push(cell.f);
+    } else {
+      ch = soMau(cell.f);
+      if (!ch && parsed) ch = chuGanO(cell, parsed.singleTiles);
+    }
+    if (!ch) unknown++;
+    tiles.push({ ch: ch || "?", cx: cell.cx, cy: cell.cy, h: cell.h });
+  }
+  if (unknown) {
+    if (!parsed || unknown > 3 || tiles.length - unknown < 4) return null;
+    return { items: parsed.items, singleTiles: tiles, fromTiles: true, missing: unknown };
+  }
+  return { items: parsed ? parsed.items : [], singleTiles: tiles, fromTiles: true };
+}
+
+// Thiếu nét: lấy từ cùng chiều dài, kiểm tra đủ số lần xuất hiện từng chữ.
+// Các kết quả này chỉ để chọn bằng tay. Không thử tự điền từ suy đoán.
+var incompleteCache = null;
+function goiYThieuChu(tiles) {
+  var raw = tiles.map(function(t) { return t.ch; }).join("");
+  var known = sapXepKyTu(raw);
+  var key = "GHEP_CHU|partial:" + tiles.length + ":" + known;
+  if (!incompleteCache || incompleteCache.key !== key || incompleteCache.size !== DICT.length) {
+    var pool = LEN_BUCKET["T:" + tiles.length] || [], answers = [];
+    for (var i = 0; i < pool.length && answers.length < 3; i++) {
+      var word = pool[i].sortedTone, k = 0;
+      for (var j = 0; j < word.length && k < known.length; j++) {
+        if (word.charAt(j) === known.charAt(k)) k++;
+      }
+      if (k === known.length) answers.push(pool[i].word);
+    }
+    incompleteCache = { key: key, size: DICT.length, words: answers };
+  }
+  return { mode: "GHEP_CHU", sig: key, questionKey: key, shouldAutoFill: false,
+    cands: incompleteCache.words, detected: "🧩 Ghép chữ: " + raw.split("").join(" "),
+    status: "Có ô chưa rõ • Chạm đáp án để chọn" };
+}
+
+function nhanChu(img) {
+  // AutoJs6 trả OcrResult[] (label và bounds). Giữ đường đọc của các bản khác.
+  var readers = [
+    function() { if (typeof ocr !== "undefined" && ocr.detect) return ocr.detect(img); },
+    function() { if (typeof $ocr !== "undefined" && $ocr.detect) return $ocr.detect(img); },
+    function() { if (typeof gmlkit !== "undefined" && gmlkit.ocr) return gmlkit.ocr(img, "latin"); },
+    function() { if (typeof gmlkit !== "undefined" && gmlkit.ocr) return gmlkit.ocr(img); },
+    function() { if (typeof paddle !== "undefined" && paddle.ocr) return paddle.ocr(img); },
+    function() { if (typeof ocr !== "undefined" && ocr.mlkit) return ocr.mlkit.detect(img); },
+    function() { if (typeof ocr !== "undefined" && ocr.paddle) return ocr.paddle.detect(img); },
+    function() { if (typeof ocr !== "undefined" && ocr.rapid) return ocr.rapid.detect(img); }
+  ];
+  var ran = false;
+  for (var r = 0; r < readers.length; r++) {
+    try {
+      var raw = readers[r]();
+      if (!raw) continue;
+      ran = true;
+      var blocks = [];
+      if (typeof raw.length === "number") {
+        for (var i = 0; i < raw.length; i++) pushOcrObj(raw[i], blocks);
+      } else pushOcrObj(raw, blocks);
+      if (blocks.length) return blocks;
+      // Nếu kết quả trống, tiếp tục thử bộ nhận diện khác.
+    } catch (e) { lastError = "OCR: " + String(e); }
+  }
+  return ran ? [] : null;
+}
+
+function docOCR(acc) {
+  if (!screenCaptureOn || ocrMode === "off") return null;
+  var img = null;
+  try {
+    var overlay = null;
+    try { overlay = { x: floatWin.getX(), y: floatWin.getY(), w: floatWin.getWidth(), h: floatWin.getHeight() }; } catch (eOverlay) {}
+    var capturedAt = Date.now();
+    img = typeof captureScreen === "function" ? captureScreen() : images.captureScreen();
+    if (!img) throw new Error("Mất phiên chụp");
+    var cells = [], parsed = null;
+    var puzzle = laManGhep(acc);
+    if (puzzle && !lyDoChanManHinh(acc.items, acc.editBoxInfo)) {
+      try {
+        cells = layOChu(img, acc);
+        parsed = ganChuVaoO(cells, acc, null);
+      } catch (errCells) { lastError = "Đọc ô: " + String(errCells); }
+    }
+    var blocks = null;
+    if (!parsed && Date.now() >= nextOcrAt) {
+      blocks = nhanChu(img);
+      if (!blocks) nextOcrAt = Date.now() + 8000;
+    }
+    if (!parsed && !blocks && cells.length) {
+      parsed = ganChuVaoO(cells, acc, {items:[],singleTiles:[]});
+    }
+    if (!parsed && !blocks) {
+      captureError = "Không chạy được OCR. Kiểm tra plugin OCR";
+      if (puzzle) captureError = cells.length ? "Còn ô chưa rõ • Thử lại OCR" : "Chưa đọc được ô • Kiểm tra plugin OCR";
+      hienQuyen("Thử lại OCR");
+      return null;
+    }
+    if (!parsed) {
+      parsed = blocksToItems(blocks, overlay);
+      if (cells.length && !lyDoChanManHinh(parsed.items, acc.editBoxInfo)) {
+        parsed = ganChuVaoO(cells, acc, parsed) || parsed;
+      }
+    }
+    parsed.capturedAt = capturedAt;
+    if (!puzzle) boSungMauVaTu(img, parsed, acc);
+    captureError = "";
+    if (ocrMode !== "off") hienQuyen(parsed.missing ? "Thử lại OCR" : (parsed.fromTiles ? "Đọc ô trực tiếp" : "Đã cấp quyền"));
+    return parsed;
   } catch (e) {
     lastError = "OCR: " + ((e && e.message) || e);
+    if (!img) {
+      screenCaptureOn = false;
+      captureError = "Không chụp được màn hình";
+      hienQuyen("Xin lại quyền");
+    } else captureError = "Không đọc được ảnh OCR";
     return null;
   } finally {
     try { if (img && img.recycle) img.recycle(); } catch (eR) {}
   }
 }
 
-function xinOCRNen() {
-  if (ocrBusy || ocrMode === "off") return;
-  if (Date.now() - lastOcrAt < 900) return;
+// Khi OCR tách hai tiếng của thẻ lớn thành hai khối, ghép chúng theo
+// hàng và đối chiếu với tiếng đã có sẵn trong ô nhập của noitu.fun.
+function boSungTheNoi(items, acc) {
+  var hasBadge = items.some(function(it) { return nhanCheDo(it.text) === "NOI_TU"; });
+  if (!acc.gamePage && !hasBadge) return;
+  var edits = acc.edits || [];
+  for (var i = 0; i < edits.length; i++) {
+    var n = edits[i];
+    if (!dangNhap(n) || !laOEditTextGame(n)) continue;
+    var seed = String(n.text() || "").trim().toLowerCase();
+    if (!/^[a-z]{1,8}$/.test(boDau(seed)) || !FIRST_SYL_MAP[seed]) continue;
+    var top = n.bounds().top;
+    if (trungTiengCuoi(items, top, seed)) return;
+    var large = items.filter(function(it) {
+      return it.cy > device.height * 0.16 && it.cy < top - 10 && it.h >= device.width * 0.052 &&
+        /^[a-z]+( [a-z]+)?$/.test(chuanHoaUi(it.text)) && !laNhanDieuHuong(it.text.toLowerCase());
+    }).sort(function(a,b) { return a.cx - b.cx; });
+    for (var j = 0; j < large.length; j++) {
+      var a = large[j], b = large[j+1], phrase = a.text.trim().toLowerCase();
+      if (phrase.indexOf(" ") < 0 && b && Math.abs(a.cy - b.cy) <= Math.min(a.h, b.h) * 0.45 &&
+          b.cx - a.cx < (b.w + a.w) * 0.5 + device.width * 0.10) phrase += " " + b.text.trim().toLowerCase();
+      if (laNhanDieuHuong(phrase) || !/^[a-z]+ [a-z]+$/.test(boDau(phrase))) continue;
+      var words = phrase.split(" "), tail = boDau(words[1]), correct = boDau(seed);
+      if (tail.length !== correct.length) continue;
+      var diff = 0;
+      for (var k = 0; k < tail.length; k++) if (tail[k] !== correct[k]) diff++;
+      if (diff === 0 || (diff === 1 && correct.length >= 4 && tail === words[1])) {
+        items.push({ text: words[0] + " " + seed, cy: a.cy, cx: a.cx, node: null });
+        return;
+      }
+    }
+  }
+}
+
+function docDeTuAnh(data, acc) {
+  var items = data.items.slice();
+  var hasMode = false, field = null, seed = "";
+  // Ghép nhãn Trợ năng với phần đề OCR đọc được, tránh chép trùng hàng chữ.
+  acc.items.forEach(function(it) {
+    if (nhanCheDo(it.text) && !items.some(function(x) { return nhanCheDo(x.text) === nhanCheDo(it.text); })) items.push(it);
+  });
+  if (lyDoChanManHinh(items, acc.editBoxInfo)) return null;
+  boSungTheNoi(items, acc);
+  var nodeInfo = acc.editBoxInfo || chonOEditTextGame(acc.edits || [], items, acc.gamePage);
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    if (nhanCheDo(it.text)) hasMode = true;
+    if (laNhanOGame(it.text) && it.cy > device.height * 0.20) {
+      field = { top: it.cy - (it.h || 30) / 2, hint: it.text.toLowerCase() };
+    }
+  }
+  // Nếu chỉ có ảnh, tìm tiếng được game điền trước ở dưới từ gốc.
+  if (!nodeInfo && !field) {
+    for (var f = 0; f < items.length; f++) {
+      var val = items[f].text.toLowerCase().trim();
+      if (items[f].cy > device.height * 0.25 && trungTiengCuoi(items, items[f].cy, val)) {
+        seed = val;
+        field = { top: items[f].cy - (items[f].h || 30) / 2, hint: "" };
+        break;
+      }
+    }
+  }
+  if (!nodeInfo && !field && !hasMode) return null;
+  var info = nodeInfo || { preview: true, top: field ? field.top : device.height * 0.72,
+    val: seed, hint: field ? field.hint : "" };
+  var tileData = data.singleTiles;
+  if (laManGhep(acc) && !data.fromTiles) tileData = acc.singleTiles.concat(tileData);
+  var res = data.missing ? goiYThieuChu(tileData) : phanTichManHinhV5(items, tileData, info);
+  if (!res || res.mode === "CHINH_TA") return null;
+  res.input = nodeInfo;
+  res.copyOnly = !nodeInfo;
+  if (!nodeInfo) {
+    res.shouldAutoFill = false;
+    if (res.cands.length) res.status = "Chưa thấy ô nhập • Chạm từ để sao chép";
+  }
+  return res;
+}
+
+function coTheTuDien(res, input) {
+  if (res.mode === "CHINH_TA") return true;
+  if (!input || !input.node) return false;
+  var val = input.val.trim().toLowerCase();
+  return !val || (res.mode === "NOI_TU" && val === res.promptKey.split(" ")[1]);
+}
+
+function khoaKhungHinh(acc) {
+  // Bỏ đồng hồ số và giá trị ô nhập; giữ nội dung đề / gợi ý để loại ảnh cũ.
+  var words = acc.items.filter(function(it) {
+    return /[a-zà-ỹ]/i.test(it.text) && !laChuBangNoi(it.text);
+  }).map(function(it) { return String(it.text).toLowerCase().trim(); }).sort();
+  var tiles = acc.singleTiles.map(function(t) { return t.ch + ":" + Math.round(t.cy / 10); }).sort();
+  var input = acc.editBoxInfo;
+  return (acc.gamePage ? "noitu:" : "") + words.join("|") + "#" + tiles.join("|") + "#" +
+    (input ? input.top + ":" + input.bottom + ":" + input.hint : "");
+}
+
+function xinOCRNen(acc) {
+  var gap = acc.editBoxInfo || (acc.edits && acc.edits.length) ? 320 : 900;
+  if (!screenCaptureOn || ocrBusy || ocrMode === "off" || Date.now() - lastOcrAt < gap) return;
+  if (Date.now() < nextOcrAt && !laManGhep(acc)) return;
   ocrBusy = true;
   lastOcrAt = Date.now();
+  var at = lastOcrAt, epoch = screenEpoch, anchor = khoaKhungHinh(acc);
   threads.start(function() {
     try {
-      var parsed = docOCR();
-      if (parsed) ocrPending = parsed;
-    } catch (e) {
-      lastError = "OCR: " + e;
-    } finally {
-      ocrBusy = false;
-    }
+      var parsed = docOCR(acc);
+      if (parsed && epoch === screenEpoch && ocrMode !== "off") {
+        ocrPending = { data: parsed, at: parsed.capturedAt || at, epoch: epoch, anchor: anchor };
+      }
+    } catch (e) { lastError = "OCR: " + e; }
+    finally { ocrBusy = false; }
   });
 }
 
@@ -1518,43 +2069,114 @@ function ketQuaManh(res) {
   return !!(res && res.shouldAutoFill && res.cands && res.cands.length);
 }
 
+function xoaGoiY(reason, invalidate, keepQuestion) {
+  lastRender = "";
+  if (invalidate) {
+    if (!pauseReason || roundState.key) screenEpoch++;
+    if (!keepQuestion) roundState = { key: "", seenAt: 0, observations: 0, observationId: "", attempted: false };
+    ocrLatest = null;
+    ocrPending = null;
+  }
+  latestResult = null;
+  currentCandidates = [];
+  var notice = captureError && ocrMode !== "off" ? captureError :
+    "⏳ Chờ đề và ô nhập / nút đáp án hợp lệ";
+  if (pauseReason === reason + "|" + notice) return;
+  pauseReason = reason + "|" + notice;
+  ui.run(function() {
+    floatWin.txtDetected.setText("⏸ " + reason);
+    floatWin.txtStatus.setText(notice);
+    floatWin.btnCand0.setText("—");
+    floatWin.btnCand1.setText("");
+    floatWin.btnCand2.setText("");
+  });
+}
+
 function apDungKetQua(res) {
   if (!res) return;
-  if (Date.now() < pauseUntil) res.shouldAutoFill = false;
+  pauseReason = "";
+  latestResult = res;
   currentCandidates = res.cands || [];
-  ui.run(function() {
+  var now = Date.now();
+  var proposal = res.questionKey + "|" + (res.cands[0] || "") + "|" + res.shouldAutoFill;
+  if (roundState.key !== res.questionKey) {
+    roundState = { key: res.questionKey, proposal: proposal, seenAt: now, observations: 1, observationId: res.observationId, attempted: false };
+  } else if (roundState.proposal !== proposal) {
+    roundState.proposal = proposal;
+    roundState.seenAt = now;
+    roundState.observations = 1;
+    roundState.observationId = res.observationId;
+  } else if (roundState.observationId !== res.observationId) {
+    roundState.observations++;
+    roundState.observationId = res.observationId;
+  }
+  // Khi đúng tiếng đầu đã có sẵn, luồng thực thi đọc lại đề ngay,
+  // không đợi thêm một nhịp. Câu chưa có tiếng đầu vẫn cần hai lượt.
+  var stable = res.fastChain || (roundState.observations >= 2 &&
+    now - roundState.seenAt >= (res.mode === "NOI_TU" ? 85 : 300));
+  var render = proposal + "|" + res.detected + "|" + res.status + "|" + res.cands.join(",") + "|" + stable + "|" + roundState.attempted;
+  if (lastRender !== render) ui.run(function() {
+    lastRender = render;
     floatWin.txtDetected.setText(res.detected);
-    floatWin.txtStatus.setText(res.status);
+    var status = roundState.attempted ? "⏳ Đã thử điền câu này; chạm gợi ý nếu muốn đổi" :
+      (!stable && res.shouldAutoFill ? "⏳ Đang xác nhận đề ổn định..." : res.status);
+    floatWin.txtStatus.setText(status);
     floatWin.btnCand0.setText(currentCandidates[0] ? ("1. " + currentCandidates[0].toUpperCase()) : "—");
     floatWin.btnCand1.setText(currentCandidates[1] ? ("2. " + currentCandidates[1].toUpperCase()) : "");
     floatWin.btnCand2.setText(currentCandidates[2] ? ("3. " + currentCandidates[2].toUpperCase()) : "");
   });
-  if (autoFillEnabled && res.shouldAutoFill && currentCandidates[0] && res.sig !== lastFilledSignature) {
+  if (autoFillEnabled && stable && !roundState.attempted && res.shouldAutoFill && currentCandidates[0]) {
     thucThiDienHoacChamV5(currentCandidates[0], res.sig);
   }
 }
 
-setInterval(function() {
+function quetMotLan() {
   if (isWorkerBusy) return;
   try {
     var acc = docAccessibility();
+    var reason = lyDoChanManHinh(acc.items, acc.editBoxInfo);
+    if (reason) { xoaGoiY(reason, true); return; }
     var res = phanTichManHinhV5(acc.items, acc.singleTiles, acc.editBoxInfo);
-    if (res && res.pause) ocrPending = null;
-    var dangNghi = Date.now() < pauseUntil;
-    var canOcr = !dangNghi && (ocrMode === "on" || (ocrMode === "auto" && !ketQuaManh(res)));
-    if (canOcr && !screenCaptureOn && !screenCaptureTried) batChupManHinh();
-    if (canOcr) xinOCRNen();
-    if (ocrPending && !dangNghi) {
-      var o = ocrPending;
-      ocrPending = null;
-      var resO = phanTichManHinhV5(o.items, o.singleTiles, o.editBoxInfo || acc.editBoxInfo);
-      if (resO && !resO.pause && !ketQuaManh(res) && resO.shouldAutoFill) {
-        resO.detected = "👁 " + resO.detected;
-        res = resO;
+    if (res) { res.source = "accessibility"; res.observedAt = Date.now(); res.observationId = "a:" + res.observedAt; }
+    var canOcr = ocrMode === "on" || (ocrMode === "auto" && !ketQuaManh(res));
+    if (ocrPending) { ocrLatest = ocrPending; ocrPending = null; }
+    if (ocrLatest && ocrMode !== "off") {
+      var o = ocrLatest;
+      if (o.epoch !== screenEpoch || Date.now() - o.at > OCR_MAX_AGE_MS || o.anchor !== khoaKhungHinh(acc)) {
+        ocrLatest = null;
+      } else {
+        var blocked = lyDoChanManHinh(o.data.items, acc.editBoxInfo);
+        if (blocked) { xoaGoiY(blocked, true); return; }
+        var resO = docDeTuAnh(o.data, acc);
+        if (resO && !ketQuaManh(res) && (resO.shouldAutoFill || !res || !res.cands.length)) {
+          resO.detected = (o.data.fromTiles ? "▦ " : "👁 ") + resO.detected;
+          resO.source = "ocr";
+          resO.observedAt = o.at;
+          resO.observationId = "o:" + o.at;
+          res = resO;
+        }
       }
     }
-    if (res) apDungKetQua(res);
+    if (res && res.cands.length) {
+      var field = res.input || acc.editBoxInfo;
+      res.fastChain = !!(res.mode === "NOI_TU" && field && field.node && dangNhap(field.node) &&
+        field.val && field.val.toLowerCase() === res.promptKey.split(" ")[1] && res.shouldAutoFill);
+      if (res.shouldAutoFill && !coTheTuDien(res, res.input || acc.editBoxInfo)) {
+        res.shouldAutoFill = false;
+        res.status = "Ô đã có chữ • Chạm gợi ý nếu muốn đổi";
+      }
+      apDungKetQua(res);
+    } else {
+      // Không xóa ảnh đang xử lý khi Trợ năng bỏ sót ô nhập.
+      xoaGoiY(res ? res.detected : "Đang tìm đề và ô nhập", false);
+    }
+    if (canOcr && !isWorkerBusy && !(roundState.attempted && res && res.questionKey === roundState.key &&
+        acc.editBoxInfo && acc.editBoxInfo.val && ocrMode === "auto")) xinOCRNen(acc);
   } catch (e) {
     lastError = (e && e.message) ? e.message : String(e);
+    xoaGoiY("Chưa đọc được màn hình", true);
   }
-}, 420);
+}
+
+xinQuyenNen(false);
+setInterval(quetMotLan, SCAN_MS);
