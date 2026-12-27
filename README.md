@@ -1,6 +1,6 @@
 # autofill-noitu.fun · v2.0.0
 
-Practice Vietnamese word puzzles on **Android** or in **Chrome and Edge**. Nối Nhanh and autofill-ext share a dictionary of 163,175 entries and use Vietnamese clues to rank suggestions. You can practice offline, review an answer, or let the assistant fill an answer field on a page that permits automation.
+Practice Vietnamese word puzzles on **Android** or in **Chrome and Edge**. autofill-adr and autofill-ext share a dictionary of 163,175 entries and use Vietnamese clues to rank suggestions. You can practice offline, review an answer, or let the assistant fill an answer field on a page that permits automation.
 
 [Releases](https://github.com/huybuitranquang/autofill-noitu.fun/releases) · [Report a problem](https://github.com/huybuitranquang/autofill-noitu.fun/issues) · [Project license](LICENSE)
 
@@ -10,7 +10,7 @@ Practice Vietnamese word puzzles on **Android** or in **Chrome and Edge**. Nối
 
 | | Android | Desktop |
 | --- | --- | --- |
-| App | Nối Nhanh | autofill-ext |
+| App | autofill-adr | autofill-ext |
 | Package | APK for Android 8.0+ with an up-to-date System WebView | Manifest V3 extension for Chrome or Edge |
 | Practice | Open the app | Open the extension and select **Đấu Bot 60 giây và luyện tập** |
 | Web use | Open an HTTPS page inside the app | Activate the extension on the current tab |
@@ -28,11 +28,11 @@ Practice Vietnamese word puzzles on **Android** or in **Chrome and Edge**. Nối
 
 ### Android
 
-1. Choose the Android APK from the [release assets](https://github.com/huybuitranquang/autofill-noitu.fun/releases) and check the build notes before installing.
-2. Open **Nối Nhanh**. The first screen is offline practice. Choose a mode at the top and tap **Câu tiếp** to change the question.
+1. Choose the Android APK (`autofill-adr-2.0.0.apk`) from the [release assets](https://github.com/huybuitranquang/autofill-noitu.fun/releases) and check the build notes before installing.
+2. Open **autofill-adr**. The first screen is offline practice. Choose a mode at the top and tap **Câu tiếp** to change the question.
 3. For permitted web use, tap **Mở web**, enter an HTTPS address, then tap **Bật bảng** after the page loads. The app reads text inside this WebView. It cannot control an external browser.
 
-**Already using 1.4.0?** The standalone test APK uses the separate application ID `vn.noinhanh.mobile.v2` and appears as **Nối Nhanh 2.0**. It keeps the old installation and its data intact. Your learned words do not transfer automatically. An in-place update uses `vn.noinhanh.mobile` and must be signed with the original release key.
+**Already using 1.4.0?** The standalone test APK uses the separate application ID `vn.noinhanh.mobile.v2`. It keeps the old installation and its data intact. Your learned words do not transfer automatically. An in-place update uses `vn.noinhanh.mobile` and must be signed with the original release key.
 
 ### Chrome or Edge
 
